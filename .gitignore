@@ -18,3 +18,9 @@ dist/
 build/
 *.egg-info/
 logs/
+
+# Entorno virtual y variables secretas
+venv/
+.env
+__pycache__/
+*.pyc
