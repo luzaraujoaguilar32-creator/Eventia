@@ -1,7 +1,7 @@
 from fastapi import HTTPException, status
 
 def require_roles(user: dict, allowed_roles: set[str]) -> None:
-    \"\"\"Dependencia lógica inicial. Sustituir user por el contexto autenticado real.\"\"\"
+    """Dependencia lógica inicial. Sustituir user por el contexto autenticado real."""
     if not user or user.get("role") not in allowed_roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
