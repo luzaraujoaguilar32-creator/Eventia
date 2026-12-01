@@ -1,28 +1,346 @@
-import streamlit as st
+import os
 import requests
+import streamlit as st
 
-st.set_page_config(page_title="Eventia", page_icon="🎉", layout="wide")
-st.title("Eventia")
-st.caption("Gestión inteligente de eventos y reservaciones")
+API_BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
-st.subheader("Asistente de Eventia")
-st.info("La interfaz de chat se conectará con el backend, el cliente MCP y el proveedor de IA.")
+st.set_page_config(
+    page_title="Eventia — Asistente de Eventos",
+    page_icon="✨",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+st.markdown(
+    """
+    <style>
+        .stApp {
+            background: radial-gradient(circle at top right, #231914 0%, #111012 52%, #0c0c0e 100%);
+            color: #f5efe8;
+        }
+        [data-testid="stSidebar"] {
+            background-color: #171413;
+            border-right: 1px solid #2b231e;
+        }
+        .eventia-hero {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.16), rgba(180, 83, 9, 0.06));
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .eventia-hero h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            color: #fff8f0;
+            letter-spacing: -0.02em;
+        }
+        .eventia-hero p {
+            margin: 0.35rem 0 0 0;
+            color: #d6c7b8;
+            font-size: 0.96rem;
+        }
+        .tool-pill {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            padding: 0.18rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            margin-right: 0.35rem;
+            margin-top: 0.35rem;
+            font-family: monospace;
+        }
+        .status-card {
+            background: #181514;
+            border: 1px solid #2c241f;
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 0.75rem;
+        }
+        .stButton > button {
+            border-radius: 10px;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-weight: 600;
+        }
+        .stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            color: #ffffff;
+            border: none;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
+for key, default in {
+    "token": None,
+    "user": None,
+    "messages": [],
+    "last_session_id": None,
+    "last_checkout": None,
+}.items():
+    if key not in st.session_state:
+        st.session_state[key] = default
 
-prompt = st.chat_input("¿Qué deseas consultar?")
-if prompt:
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.write(prompt)
-    with st.chat_message("assistant"):
-        st.write("La conexión con el asistente de IA está pendiente de implementación.")
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": "La conexión con el asistente de IA está pendiente de implementación."
-    })
+
+def api_headers() -> dict:
+    if not st.session_state.token:
+        return {}
+    return {"Authorization": f"Bearer {st.session_state.token}"}
+
+
+def check_api_health() -> bool:
+    try:
+        res = requests.get(f"{API_BASE_URL}/health", timeout=3)
+        return res.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def fetch_current_user() -> None:
+    if not st.session_state.token:
+        st.session_state.user = None
+        return
+    try:
+        res = requests.get(f"{API_BASE_URL}/auth/me", headers=api_headers(), timeout=6)
+        if res.status_code == 200:
+            st.session_state.user = res.json()
+        else:
+            st.session_state.token = None
+            st.session_state.user = None
+    except requests.RequestException:
+        st.session_state.user = None
+
+
+def send_chat_prompt(prompt_text: str) -> None:
+    if not st.session_state.token:
+        st.warning("Inicia sesión en la barra lateral para consultar al asistente.")
+        return
+
+    st.session_state.messages.append({"role": "user", "content": prompt_text, "tools": []})
+    try:
+        res = requests.post(
+            f"{API_BASE_URL}/chat/message",
+            json={"message": prompt_text},
+            headers=api_headers(),
+            timeout=25,
+        )
+        if res.status_code == 200:
+            data = res.json()
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": data.get("reply", "Sin respuesta."),
+                    "tools": data.get("tools_used", []),
+                }
+            )
+        else:
+            detail = res.json().get("detail", res.text)
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": f"⚠️ Error del servidor ({res.status_code}): {detail}",
+                    "tools": [],
+                }
+            )
+    except requests.RequestException as exc:
+        st.session_state.messages.append(
+            {
+                "role": "assistant",
+                "content": f"⚠️ No se pudo conectar con FastAPI en `{API_BASE_URL}`: {exc}",
+                "tools": [],
+            }
+        )
+
+
+with st.sidebar:
+    st.markdown("### ✨ Eventia")
+    api_ok = check_api_health()
+    if api_ok:
+        st.success(f"API conectada · `{API_BASE_URL}`")
+    else:
+        st.error(f"API sin conexión en `{API_BASE_URL}`")
+
+    st.divider()
+
+    if st.session_state.token and not st.session_state.user:
+        fetch_current_user()
+
+    if st.session_state.user:
+        user_info = st.session_state.user
+        display_name = user_info.get("full_name") or user_info.get("email") or "Usuario"
+        user_email = user_info.get("email", "")
+        user_id = user_info.get("id", "")
+        st.markdown(
+            f"""
+            <div class="status-card">
+                <div style="font-size:0.78rem;color:#fbbf24;font-weight:600;">SESIÓN ACTIVA</div>
+                <div style="font-size:1.05rem;font-weight:700;color:#fff8f0;margin-top:0.2rem;">{display_name}</div>
+                <div style="font-size:0.84rem;color:#c7b8a9;">{user_email}</div>
+                <div style="font-size:0.75rem;color:#9e8f82;margin-top:0.35rem;">ID: <code>{user_id}</code></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("Cerrar sesión", use_container_width=True):
+            st.session_state.token = None
+            st.session_state.user = None
+            st.session_state.messages = []
+            st.rerun()
+    else:
+        auth_tab1, auth_tab2 = st.tabs(["Iniciar sesión", "Registrarse"])
+        with auth_tab1:
+            with st.form("login_form"):
+                email = st.text_input("Correo electrónico", placeholder="usuario@eventia.com")
+                password = st.text_input("Contraseña", type="password")
+                submitted = st.form_submit_button("Entrar", type="primary", use_container_width=True)
+                if submitted:
+                    try:
+                        res = requests.post(
+                            f"{API_BASE_URL}/auth/login",
+                            json={"email": email.strip(), "password": password},
+                            timeout=10,
+                        )
+                        if res.status_code == 200:
+                            token_val = res.json().get("access_token")
+                            st.session_state.token = token_val
+                            fetch_current_user()
+                            st.success("Sesión iniciada.")
+                            st.rerun()
+                        else:
+                            st.error(res.json().get("detail", "Credenciales inválidas."))
+                    except requests.RequestException as exc:
+                        st.error(f"Error de red: {exc}")
+
+        with auth_tab2:
+            with st.form("register_form"):
+                reg_name = st.text_input("Nombre completo", placeholder="Carlos López")
+                reg_email = st.text_input("Correo", placeholder="nuevo@eventia.com")
+                reg_password = st.text_input("Contraseña", type="password")
+                reg_submit = st.form_submit_button("Crear cuenta", use_container_width=True)
+                if reg_submit:
+                    try:
+                        res = requests.post(
+                            f"{API_BASE_URL}/auth/register",
+                            json={
+                                "full_name": reg_name.strip(),
+                                "email": reg_email.strip(),
+                                "password": reg_password,
+                            },
+                            timeout=10,
+                        )
+                        if res.status_code in (200, 201):
+                            st.success("Cuenta creada. Ahora inicia sesión en la pestaña anterior.")
+                        else:
+                            st.error(res.json().get("detail", "No se pudo registrar."))
+                    except requests.RequestException as exc:
+                        st.error(f"Error de red: {exc}")
+
+
+st.markdown(
+    """
+    <div class="eventia-hero">
+        <h1>Eventia · Asistente Inteligente de Eventos</h1>
+        <p>Consulta paquetes, revisa disponibilidad, gestiona reservaciones mediante MCP y administra suscripciones en modo sandbox.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+tab_chat, tab_payments = st.tabs(["💬 Asistente IA & MCP", "💳 Suscripción y Pagos (Sandbox)"])
+
+with tab_chat:
+    col_q1, col_q2, col_q3 = st.columns(3)
+    with col_q1:
+        if st.button("📦 Ver paquetes disponibles", use_container_width=True):
+            send_chat_prompt("Muéstrame los paquetes disponibles y sus precios.")
+            st.rerun()
+    with col_q2:
+        if st.button("📅 Consultar mis reservaciones", use_container_width=True):
+            send_chat_prompt("Consulta mis reservaciones actuales.")
+            st.rerun()
+    with col_q3:
+        if st.button("🧹 Limpiar vista del chat", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+
+    st.divider()
+
+    if not st.session_state.token:
+        st.info("Inicia sesión desde la barra lateral izquierda para chatear con el asistente y usar las herramientas MCP.")
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.write(msg["content"])
+            tools = msg.get("tools") or []
+            if tools:
+                pills = "".join(f'<span class="tool-pill">🔧 {t}</span>' for t in tools)
+                st.markdown(pills, unsafe_allow_html=True)
+
+    user_prompt = st.chat_input("Escribe tu consulta (ej. 'Revisa disponibilidad para 120 personas')...")
+    if user_prompt:
+        send_chat_prompt(user_prompt)
+        st.rerun()
+
+with tab_payments:
+    st.subheader("Plan Premium · Modo Sandbox / Pruebas")
+    st.caption("Genera una sesión de prueba y confírmala para activar el estado de suscripción sin usar tarjetas reales.")
+
+    if not st.session_state.token:
+        st.warning("Inicia sesión primero para crear y confirmar sesiones de pago.")
+    else:
+        col_p1, col_p2 = st.columns(2)
+
+        with col_p1:
+            st.markdown("#### 1. Crear sesión de checkout")
+            if st.button("Generar sesión de pago (Sandbox)", type="primary", use_container_width=True):
+                try:
+                    res = requests.post(
+                        f"{API_BASE_URL}/payments/create-checkout-session",
+                        headers=api_headers(),
+                        timeout=10,
+                    )
+                    if res.status_code == 200:
+                        checkout = res.json().get("checkout_session", {})
+                        st.session_state.last_checkout = checkout
+                        st.session_state.last_session_id = checkout.get("id")
+                        st.success("Sesión sandbox creada.")
+                    else:
+                        st.error(res.json().get("detail", "Error al crear sesión."))
+                except requests.RequestException as exc:
+                    st.error(f"Error de red: {exc}")
+
+            if st.session_state.last_checkout:
+                st.json(st.session_state.last_checkout)
+
+        with col_p2:
+            st.markdown("#### 2. Confirmar pago en sandbox")
+            default_uid = (st.session_state.user or {}).get("id", "")
+            session_input = st.text_input(
+                "Session ID",
+                value=st.session_state.last_session_id or "",
+                placeholder="cs_test_sandbox_...",
+            )
+            uid_input = st.text_input("User ID", value=default_uid)
+            plan_input = st.selectbox("Plan", ["premium_monthly", "premium_annual"], index=0)
+
+            if st.button("Confirmar pago y activar suscripción", use_container_width=True):
+                try:
+                    res = requests.post(
+                        f"{API_BASE_URL}/payments/sandbox/confirm",
+                        json={
+                            "session_id": session_input.strip(),
+                            "user_id": uid_input.strip(),
+                            "plan_code": plan_input,
+                        },
+                        timeout=10,
+                    )
+                    if res.status_code == 200:
+                        st.success("Pago confirmado y suscripción activada.")
+                        st.json(res.json())
+                    else:
+                        st.error(res.json().get("detail", "No se pudo confirmar el pago."))
+                except requests.RequestException as exc:
+                    st.error(f"Error de red: {exc}")
