@@ -37,3 +37,30 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 - `docs/`: arquitectura, datos, MCP, pagos y evidencias.
 - `scripts/`: inicialización y utilidades.
 
+## Instalación y ejecución local
+1. Crear y activar entorno virtual (`venv`) e instalar dependencias:
+   ```bash
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. Configurar variables de entorno en `.env` (basado en `.env.example`, **sin publicar contraseñas, llaves ni secretos en GitHub**):
+   - Conexión a PostgreSQL (`eventia_users`) y MongoDB Atlas (`eventia_management`).
+   - JWT (`JWT_SECRET_KEY`), proveedor de IA (`AI_API_KEY`, `AI_MODEL`) y Stripe sandbox (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_PREMIUM`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL`).
+3. Levantar el servidor FastAPI:
+   ```bash
+   uvicorn backend.main:app --reload
+   ```
+   Documentación interactiva disponible en `http://127.0.0.1:8000/docs`.
+
+## Avance 2 — Evidencia y pruebas reproducibles
+
+- **Autenticación:** endpoints `/auth/register`, `/auth/login` y `/auth/me` con emisión de token JWT.
+- **Dos bases de datos conectadas:** PostgreSQL (`eventia_users`) para identidad/cuentas y MongoDB Atlas (`eventia_management`) para paquetes, eventos, cotizaciones, historial de chat y pagos/suscripciones.
+- **Herramientas MCP:** servidor MCP en `mcp_server/` probado con `python scripts/test_mcp_tools.py` (`get_packages`, `check_availability`, `create_quotation`, `get_reservations`, `create_reservation`, `get_event_details`).
+- **Primer flujo del chatbot:** endpoint `POST /chat/message` integrado con `mcp_client/client.py` y `ai/provider.py`, registrando turnos en `chat_history`.
+- **Pagos en modo sandbox:** endpoints `POST /payments/create-checkout-session`, `POST /payments/sandbox/confirm` y `POST /payments/stripe/webhook` en `payments/`.
+
+## Enlaces
+- **Repositorio GitHub:** `https://github.com/luzaraujoaguilar32-creator/Eventia`
+- **Despliegue:** pendiente / en preparación para Avance 3 y Entrega Final.
