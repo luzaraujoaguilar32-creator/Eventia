@@ -51,10 +51,16 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
    pip install -r requirements.txt
    ```
 
-3. **Variables de entorno (opcional en local si ya se usan valores por defecto):**
-   Si necesitas personalizar conexiones o llaves en tu entorno, crea un archivo `.env` a partir de `.env.example` (**nunca subas secretos ni claves reales a GitHub**):
-   - PostgreSQL (`eventia_users`) y MongoDB (`eventia_management`).
-   - JWT, IA y Stripe en modo prueba (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_PREMIUM`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL`).
+3. **Configurar variables de entorno (`.env`):**
+   Crea un archivo `.env` a partir de `.env.example` (**nunca subas secretos ni claves reales a GitHub**):
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Revisa y ajusta en `.env` las variables según tu entorno:
+   - **PostgreSQL (`eventia_users`):** cadena de conexión (`POSTGRES_URL`) para usuarios, roles y suscripciones.
+   - **MongoDB (`eventia_management`):** cadena de conexión (`MONGODB_URL`) y nombre de base (`MONGODB_DATABASE`) para eventos, reservaciones, paquetes, servicios, cotizaciones y chat.
+   - **JWT e IA:** clave secreta/configuración de token JWT y variables del proveedor de IA / modelo de lenguaje.
+   - **Stripe en modo prueba:** `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_PREMIUM`, `STRIPE_WEBHOOK_SECRET` y `FRONTEND_URL`.
 
 4. **Levantar el servidor Backend (FastAPI — Terminal 1):**
    ```bash
