@@ -9,7 +9,6 @@
   - Luz Karina Araujo Aguilar
   - Carlos Emanuel Lopez Villanueva
 
-
 ## Objetivo
 Desarrollar una aplicación web para administrar clientes, eventos, espacios, paquetes, servicios, cotizaciones y reservaciones. El asistente de IA será la interfaz principal para consultar y ejecutar operaciones autorizadas mediante un cliente MCP y un servidor MCP.
 
@@ -20,7 +19,7 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 | API | FastAPI | Autenticación, autorización y lógica de negocio |
 | Cliente MCP | Python + SDK oficial MCP | Descubrir e invocar herramientas |
 | Servidor MCP | Python + SDK oficial MCP | Exponer herramientas autorizadas |
-| IA | API de un modelo de lenguaje | Interpretar solicitudes y redactar respuestas |
+| IA | API de un modelo de lenguaje / lógica interna | Interpretar solicitudes y redactar respuestas |
 | Base de datos 1 | PostgreSQL (`eventia_users`) | Usuarios, roles y suscripciones |
 | Base de datos 2 | MongoDB (`eventia_management`) | Eventos, reservaciones, paquetes, servicios, cotizaciones y chat |
 | Pagos | Stripe | Suscripciones de prueba y webhooks |
@@ -30,7 +29,7 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 - `backend/`: API FastAPI, autenticación y servicios.
 - `mcp_server/`: servidor y herramientas MCP.
 - `mcp_client/`: cliente MCP.
-- `ai/`: integración del modelo de IA.
+- `ai/`: integración del modelo de IA y lógica del asistente.
 - `database/`: conexiones, esquema SQL e índices/documentos MongoDB.
 - `payments/`: integración Stripe y webhooks.
 - `tests/`: pruebas iniciales.
@@ -38,25 +37,43 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 - `scripts/`: inicialización y utilidades.
 
 ## Instalación y ejecución local
-1. Crear y activar entorno virtual (`venv`) e instalar dependencias:
+
+1. **Clonar el repositorio y entrar a la carpeta:**
+   ```bash
+   git clone [https://github.com/luzaraujoaguilar32-creator/Eventia.git](https://github.com/luzaraujoaguilar32-creator/Eventia.git)
+   cd Eventia
+   ```
+
+2. **Crear y activar entorno virtual (`venv`) e instalar dependencias:**
    ```bash
    python -m venv venv
    .\venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-2. Configurar variables de entorno en `.env` (basado en `.env.example`, **sin publicar contraseñas, llaves ni secretos en GitHub**):
-   - Conexión a PostgreSQL (`eventia_users`) y MongoDB Atlas (`eventia_management`).
-   - JWT (`JWT_SECRET_KEY`), proveedor de IA (`AI_API_KEY`, `AI_MODEL`) y Stripe sandbox (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_PREMIUM`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL`).
-3. Levantar el servidor FastAPI:
+
+3. **Variables de entorno (opcional en local si ya se usan valores por defecto):**
+   Si necesitas personalizar conexiones o llaves en tu entorno, crea un archivo `.env` a partir de `.env.example` (**nunca subas secretos ni claves reales a GitHub**):
+   - PostgreSQL (`eventia_users`) y MongoDB (`eventia_management`).
+   - JWT, IA y Stripe en modo prueba (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID_PREMIUM`, `STRIPE_WEBHOOK_SECRET`, `FRONTEND_URL`).
+
+4. **Levantar el servidor Backend (FastAPI — Terminal 1):**
    ```bash
    uvicorn backend.main:app --reload
    ```
    Documentación interactiva disponible en `http://127.0.0.1:8000/docs`.
 
+5. **Levantar la interfaz Frontend (Streamlit — Terminal 2):**
+   Abre otra terminal en la carpeta del proyecto, activa el entorno virtual y ejecuta:
+   ```bash
+   .\venv\Scripts\Activate.ps1
+   streamlit run frontend/app.py
+   ```
+   Aplicación web disponible en `http://localhost:8501`.
+
 ## Avance 2 — Evidencia y pruebas reproducibles
 
 - **Autenticación:** endpoints `/auth/register`, `/auth/login` y `/auth/me` con emisión de token JWT.
-- **Dos bases de datos conectadas:** PostgreSQL (`eventia_users`) para identidad/cuentas y MongoDB Atlas (`eventia_management`) para paquetes, eventos, cotizaciones, historial de chat y pagos/suscripciones.
+- **Dos bases de datos conectadas:** PostgreSQL (`eventia_users`) para identidad/cuentas y MongoDB (`eventia_management`) para paquetes, eventos, cotizaciones, historial de chat y pagos/suscripciones.
 - **Herramientas MCP:** servidor MCP en `mcp_server/` probado con `python scripts/test_mcp_tools.py` (`get_packages`, `check_availability`, `create_quotation`, `get_reservations`, `create_reservation`, `get_event_details`).
 - **Primer flujo del chatbot:** endpoint `POST /chat/message` integrado con `mcp_client/client.py` y `ai/provider.py`, registrando turnos en `chat_history`.
 - **Pagos en modo sandbox:** endpoints `POST /payments/create-checkout-session`, `POST /payments/sandbox/confirm` y `POST /payments/stripe/webhook` en `payments/`.
