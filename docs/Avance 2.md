@@ -149,3 +149,12 @@ El Avance 1 ([`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`](../PROPUESTA
 | Autenticación y bases de datos | Configuración de rutas de auth, esquema SQL en PostgreSQL, colecciones en MongoDB y ajustes de conexión/timeout | [`backend/auth/router.py`](../backend/auth/router.py), [`backend/database.py`](../backend/database.py), [`database/postgres/db.py`](../database/postgres/db.py), [`database/mongodb/db.py`](../database/mongodb/db.py) |
 | MCP, IA y pagos | Implementación de servidor/cliente MCP, proveedor de IA, chat en Streamlit y flujo de pagos con Stripe | [`mcp_server/server.py`](../mcp_server/server.py), [`mcp_client/client.py`](../mcp_client/client.py), [`ai/provider.py`](../ai/provider.py), [`frontend/app.py`](../frontend/app.py), [`payments/stripe_service.py`](../payments/stripe_service.py) |
 | Documentación y pruebas | Redacción de documentación técnica y ejecución de scripts de prueba y verificación | [`README.md`](../README.md), [`docs/testing-and-evidence.md`](testing-and-evidence.md), [`scripts/seed_data.py`](../scripts/seed_data.py), [`scripts/test_mcp_tools.py`](../scripts/test_mcp_tools.py), [`tests/test_health.py`](../tests/test_health.py) |
+
+## 11. Capturas de funcionamiento:
+<img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
+<img width="939" height="433" alt="image" src="https://github.com/user-attachments/assets/4ab9da5e-d5e4-4eca-a962-462af2967469" />
+<img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
+<img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
+
+
+
