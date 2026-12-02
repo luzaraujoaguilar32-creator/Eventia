@@ -151,9 +151,20 @@ El Avance 1 ([`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`](../PROPUESTA
 | Documentación y pruebas | Redacción de documentación técnica y ejecución de scripts de prueba y verificación | [`README.md`](../README.md), [`docs/testing-and-evidence.md`](testing-and-evidence.md), [`scripts/seed_data.py`](../scripts/seed_data.py), [`scripts/test_mcp_tools.py`](../scripts/test_mcp_tools.py), [`tests/test_health.py`](../tests/test_health.py) |
 
 ## 11. Capturas de funcionamiento:
+vista del chatbot e inicio de sesion:
 <img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
 <img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
 <img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
+
+Funcionamiento del chatbot:
+<img width="1600" height="751" alt="image" src="https://github.com/user-attachments/assets/b2018038-482e-4496-90eb-3f4fe38a67ac" />
+
+
+Método de pago: 
+<img width="955" height="447" alt="image" src="https://github.com/user-attachments/assets/4ad914de-f3c1-488b-8d72-17999365af5a" />
+<img width="1600" height="660" alt="image" src="https://github.com/user-attachments/assets/6841fe9f-d80b-442d-8dbe-9608a579382b" />
+
+
 
 
 
