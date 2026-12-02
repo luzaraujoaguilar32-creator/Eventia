@@ -6,7 +6,7 @@
 **Fecha de entrega:** martes 1 de diciembre de 2026  
 **Repositorio:** https://github.com/luzaraujoaguilar32-creator/Eventia
 
-Este documento nos ayuda a reflejar el avance del proyecto EVENTIA, exactamente el avance #2, reflejando la estructura del repositorio, los módulos implementados y las pruebas/ajustes realizados. El diseño inicial está en [`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`](../PROPUESTA%20EVENTIA%20PROYECTO%20INTEGRADOR-AVANCE%201.pdf) (que no se modifica).
+Este documento nos ayuda a reflejar el avance del proyecto EVENTIA, exactamente el avance #2, reflejando la estructura del repositorio, los módulos implementados y las pruebas/ajustes realizados. El diseño inicial está en [`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`] el cual fue enviado al correo en el avance numero 1, enviado el martes  24 de noviembre (que no se modifica).
 
 ---
 
