@@ -10,7 +10,7 @@ Este documento nos ayuda a reflejar el avance del proyecto EVENTIA, exactamente 
 
 ---
 
-## 1. Checklist de requisitos del Avance 2
+## 1. Checklist de requisitos del avance 2
 
 | Requisito | Estado | Evidencia / Ubicación en el repo |
 |---|---|---|
