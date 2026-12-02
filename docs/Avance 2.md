@@ -62,14 +62,14 @@ PostgreSQL gestiona la identidad, rol y estado de suscripción del usuario, mien
    ```powershell
    git clone [https://github.com/luzaraujoaguilar32-creator/Eventia.git](https://github.com/luzaraujoaguilar32-creator/Eventia.git)
    cd Eventia
-   ```[cite: 25]
+   
 
 2. **Crear y activar el entorno virtual e instalar dependencias:**
    ```powershell
    python -m venv venv
    .\venv\Scripts\Activate.ps1
    pip install -r requirements.txt
-   ```[cite: 25]
+   
 
 3. **Variables de entorno (`.env`):**
    ```powershell
