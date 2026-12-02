@@ -152,7 +152,6 @@ El Avance 1 ([`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`](../PROPUESTA
 
 ## 11. Capturas de funcionamiento:
 <img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
-<img width="939" height="433" alt="image" src="https://github.com/user-attachments/assets/4ab9da5e-d5e4-4eca-a962-462af2967469" />
 <img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
 <img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
 
