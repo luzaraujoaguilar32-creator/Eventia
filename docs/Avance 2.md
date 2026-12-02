@@ -14,14 +14,14 @@ Este documento describe el estado real del proyecto **Eventia** en el Avance 2, 
 
 | Requisito | Estado | Evidencia / Ubicación en el repo |
 |---|---|---|
-| Autenticación y roles (`/auth/register`, `/auth/login`, `/auth/me`) con JWT | Implementado y en pruebas | `backend/auth/router.py`, `backend/auth/security.py`, `backend/services/authorization.py`[cite: 17, 25, 26] |
-| PostgreSQL (`eventia_users`) conectado y usado | Implementado y ajustado | `database/postgres/db.py`, `database/postgres/schema.sql`, `backend/database.py`[cite: 14, 15, 18, 25] |
-| MongoDB (`eventia_management`) conectado y usado | Implementado y ajustado | `database/mongodb/db.py`, `database/mongodb/README.md`, `backend/database.py`[cite: 14, 15, 18, 25] |
-| Servidor MCP y herramientas (`mcp_server/`) | Implementado y con script de prueba | `mcp_server/server.py`, `scripts/test_mcp_tools.py`, `docs/mcp-tools.md`[cite: 18, 19, 20, 25] |
-| Cliente MCP dentro del backend (`mcp_client/`) | Implementado | `mcp_client/client.py`, `mcp_client/README.md`[cite: 18, 19, 25] |
-| Integración de IA y flujo del chatbot (`ai/` + Streamlit) | Implementado | `ai/provider.py`, `ai/README.md`, `frontend/app.py`[cite: 16, 18, 25] |
-| Pagos en modo de prueba (Stripe) | Implementado | `payments/stripe_service.py`, `payments/webhook.py`, `docs/payments.md`[cite: 18, 19, 20, 25] |
-| Documentación y pruebas | En actualización | `README.md`, `docs/architecture.md`, `docs/testing-and-evidence.md`, `docs/team-work.md`, `tests/test_health.py`[cite: 18, 20, 25] |
+| Autenticación y roles (`/auth/register`, `/auth/login`, `/auth/me`) con JWT | Implementado y en pruebas | `backend/auth/router.py`, `backend/auth/security.py`, `backend/services/authorization.py' |
+| PostgreSQL (`eventia_users`) conectado y usado | Implementado y ajustado | `database/postgres/db.py`, `database/postgres/schema.sql`, `backend/database.py`|
+| MongoDB (`eventia_management`) conectado y usado | Implementado y ajustado | `database/mongodb/db.py`, `database/mongodb/README.md`, `backend/database.py`|
+| Servidor MCP y herramientas (`mcp_server/`) | Implementado y con script de prueba | `mcp_server/server.py`, `scripts/test_mcp_tools.py`, `docs/mcp-tools.md` |
+| Cliente MCP dentro del backend (`mcp_client/`) | Implementado | `mcp_client/client.py`, `mcp_client/README.md` |
+| Integración de IA y flujo del chatbot (`ai/` + Streamlit) | Implementado | `ai/provider.py`, `ai/README.md`, `frontend/app.py`|
+| Pagos en modo de prueba (Stripe) | Implementado | `payments/stripe_service.py`, `payments/webhook.py`, `docs/payments.md`|
+| Documentación y pruebas | En actualización | `README.md`, `docs/architecture.md`, `docs/testing-and-evidence.md`, `docs/team-work.md`, `tests/test_health.py`|
 
 ---
 
