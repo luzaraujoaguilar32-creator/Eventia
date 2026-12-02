@@ -18,10 +18,12 @@ Este documento describe el estado real del proyecto **Eventia** en el Avance 2, 
 | MongoDB (`eventia_management`) conectado y usado | Implementado y ajustado | [`database/mongodb/db.py`](database/mongodb/db.py), [`database/mongodb/README.md`](database/mongodb/README.md), [`backend/database.py`](backend/database.py) |
 | Servidor MCP y herramientas (`mcp_server/`) | Implementado y con script de prueba | [`mcp_server/server.py`](mcp_server/server.py), [`scripts/test_mcp_tools.py`](scripts/test_mcp_tools.py), [`docs/mcp-tools.md`](docs/mcp-tools.md) |
 | Cliente MCP dentro del backend (`mcp_client/`) | Implementado | [`mcp_client/client.py`](mcp_client/client.py), [`mcp_client/README.md`](mcp_client/README.md) |
-| Integración de IA y flujo del chatbot (`ai/` + Streamlit) | Implementado | [`ai/provider.py`](ai/provider.py), [`ai/README.md`](ai/README.md), [`frontend/app.py`](frontend/app.py) |
+| Integración de IA y flujo del chatbot (`ai/` + Streamlit) | Implementado | [`ai/provider.py`](ai/provider.py), [`frontend/app.py`](frontend/app.py), [`backend/main.py`](backend/main.py) |
 | Pagos en modo de prueba (Stripe) | Implementado | [`payments/stripe_service.py`](payments/stripe_service.py), [`payments/webhook.py`](payments/webhook.py), [`docs/payments.md`](docs/payments.md) |
-| Documentación y pruebas | En actualización | [`README.md`](README.md), [`docs/architecture.md`](docs/architecture.md), [`docs/testing-and-evidence.md`](docs/testing-and-evidence.md), [`docs/team-work.md`](docs/team-work.md), [`tests/test_health.py`](tests/test_health.py) |
----
+| Documentación y pruebas | En actualización | [`README.md`](README.md), [`docs/architecture.md`](docs/architecture.md), [`docs/testing-and-evidence.md`](docs/testing-and-evidence.md), [`docs/team-work.md`](docs/team-work.md), [`scripts/seed_data.py`](scripts/seed_data.py), [`tests/test_health.py`](tests/test_health.py) |
+
+
+Si tienes más archivos dentro de `backend/`, `ai/`, `mcp_server/` o `docs/` que no alcanzaron a salir en las capturas, pásame sus rutas exactas y te los agrego en link también.
 
 ## 2. Roles y permisos
 La autorización y validación de sesiones se realizan en el backend (`backend/auth/` y `backend/services/authorization.py`), evitando que el frontend o el modelo de IA ejecuten operaciones sin validación.
