@@ -13,7 +13,7 @@ Este documento describe el estado real del proyecto **Eventia** en el Avance 2, 
 
 | Requisito | Estado | Evidencia / Ubicación en el repo |
 |---|---|---|
-| Autenticación y roles (`/auth/register`, `/auth/login`, `/auth/me`) con JWT | Implementado y en pruebas | [`backend/auth/router.py`](backend/auth/router.py), [`backend/auth/security.py`](backend/auth/security.py), [`backend/services/authorization.py`](backend/services/authorization.py) |
+| Autenticación y roles (`/auth/register`, `/auth/login`, `/auth/me`) con JWT | Implementado y en pruebas | [`backend/auth/router.py`](../backend/auth/router.py), [`backend/auth/security.py`](backend/auth/security.py), [`backend/services/authorization.py`](backend/services/authorization.py) |
 | PostgreSQL (`eventia_users`) conectado y usado | Implementado y ajustado | [`database/postgres/db.py`](database/postgres/db.py), [`database/postgres/schema.sql`](database/postgres/schema.sql), [`backend/database.py`](backend/database.py) |
 | MongoDB (`eventia_management`) conectado y usado | Implementado y ajustado | [`database/mongodb/db.py`](database/mongodb/db.py), [`database/mongodb/README.md`](database/mongodb/README.md), [`backend/database.py`](backend/database.py) |
 | Servidor MCP y herramientas (`mcp_server/`) | Implementado y con script de prueba | [`mcp_server/server.py`](mcp_server/server.py), [`scripts/test_mcp_tools.py`](scripts/test_mcp_tools.py), [`docs/mcp-tools.md`](docs/mcp-tools.md) |
