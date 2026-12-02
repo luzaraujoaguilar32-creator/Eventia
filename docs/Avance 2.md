@@ -23,7 +23,6 @@ Este documento describe el estado real del proyecto **Eventia** en el Avance 2, 
 | Documentación y pruebas | En actualización | [`README.md`](README.md), [`docs/architecture.md`](docs/architecture.md), [`docs/testing-and-evidence.md`](docs/testing-and-evidence.md), [`docs/team-work.md`](docs/team-work.md), [`scripts/seed_data.py`](scripts/seed_data.py), [`tests/test_health.py`](tests/test_health.py) |
 
 
-Si tienes más archivos dentro de `backend/`, `ai/`, `mcp_server/` o `docs/` que no alcanzaron a salir en las capturas, pásame sus rutas exactas y te los agrego en link también.
 
 ## 2. Roles y permisos
 La autorización y validación de sesiones se realizan en el backend (`backend/auth/` y `backend/services/authorization.py`), evitando que el frontend o el modelo de IA ejecuten operaciones sin validación.
