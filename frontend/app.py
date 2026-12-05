@@ -225,7 +225,7 @@ with st.sidebar:
                         res = requests.post(
                             f"{API_BASE_URL}/auth/register",
                             json={
-                                "full_name": reg_name.strip(),
+                                "name": reg_name.strip(),
                                 "email": reg_email.strip(),
                                 "password": reg_password,
                             },
@@ -335,6 +335,7 @@ with tab_payments:
                             "user_id": uid_input.strip(),
                             "plan_code": plan_input,
                         },
+                        headers=api_headers(),
                         timeout=10,
                     )
                     if res.status_code == 200:

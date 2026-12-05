@@ -24,7 +24,11 @@ def _extract_tool_payload(raw_result) -> dict:
     return {"raw": str(raw_result)}
 
 
-async def run_mcp_flow_for_message(message: str, user_id: str = "guest") -> list[dict]:
+async def run_mcp_flow_for_message(
+    message: str,
+    user_id: str = "guest",
+    user_role: str = "client",
+) -> list[dict]:
     """Selecciona y ejecuta herramientas MCP pertinentes según el mensaje del usuario."""
     text_lower = message.lower()
     tool_calls: list[tuple[str, dict]] = []
@@ -32,7 +36,8 @@ async def run_mcp_flow_for_message(message: str, user_id: str = "guest") -> list
     date_match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", message)
     event_date = date_match.group(1) if date_match else ""
 
-    if any(k in text_lower for k in ("cotiz", "precio", "costo", "cuanto", "cuánto", "presupuesto")):
+    # 1. Cotizaciones
+    if any(k in text_lower for k in ("cotiz", "cotízame", "cotizme", "cotizame", "precio", "costo", "cuanto", "cuánto", "presupuesto")):
         items = []
         if "esencial" in text_lower:
             items.append({"name": "Paquete Esencial", "quantity": 1})
@@ -63,6 +68,7 @@ async def run_mcp_flow_for_message(message: str, user_id: str = "guest") -> list
             )
         )
 
+    # 2. Disponibilidad
     if event_date or any(k in text_lower for k in ("disponib", "libre", "ocupad", "fecha", "salon", "salón")):
         tool_calls.append(
             (
@@ -76,6 +82,52 @@ async def run_mcp_flow_for_message(message: str, user_id: str = "guest") -> list
             )
         )
 
+    # 3. Consultar reservaciones (si no es staff/admin, solo ve las suyas)
+    if any(k in text_lower for k in ("reservacion", "reservas", "mis reservas", "mis reservaciones")):
+        filtro_usuario = "" if user_role in {"staff", "admin"} else user_id
+        tool_calls.append(
+            (
+                "get_reservations",
+                {"user_id": filtro_usuario},
+            )
+        )
+
+    # 4. Crear reservación
+    if any(k in text_lower for k in ("reservar", "apartar", "hacer reserva", "crear reservacion", "crear reservación")):
+        space_match = re.search(r"\b(salon[_ -]?[a-z0-9]+|space[_ -]?[a-z0-9]+)\b", text_lower)
+        space_id = space_match.group(1).replace(" ", "_") if space_match else "salon_principal"
+        tool_calls.append(
+            (
+                "create_reservation",
+                {
+                    "event_date": event_date or "2026-12-15",
+                    "space_id": space_id,
+                    "details": {
+                        "user_id": user_id,
+                        "client_name": f"Usuario {user_id}",
+                        "package": "Paquete Ejecutivo",
+                    },
+                },
+            )
+        )
+
+    # 5. Detalles de un evento específico
+    if any(k in text_lower for k in ("detalles del evento", "info del evento", "buscar evento", "nombre del evento")):
+        nombre_evento = re.sub(
+            r"^(?:dame\s+|mu[eé]strame\s+|ver\s+)?(?:detalles del evento|info del evento|buscar evento|nombre del evento)\s*",
+            "",
+            message.strip(),
+            flags=re.IGNORECASE,
+        ).strip()
+        if nombre_evento:
+            tool_calls.append(
+                (
+                    "get_event_details",
+                    {"event_name": nombre_evento},
+                )
+            )
+
+    # 6. Catálogo de paquetes y servicios
     if not tool_calls or any(k in text_lower for k in ("paquete", "servicio", "catalogo", "catálogo", "menu", "menú")):
         tool_calls.append(("get_packages", {}))
 

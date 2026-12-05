@@ -51,13 +51,16 @@ async def chat_message(
     payload: ChatMessageRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    user_role = current_user.get("role", "client")
     tool_results = await run_mcp_flow_for_message(
         message=payload.message,
         user_id=current_user["id"],
+        user_role=user_role,
     )
     reply = await ai_provider.answer(
         message=payload.message,
         tool_results=tool_results,
+        user_role=user_role,
     )
 
     now_iso = datetime.now(timezone.utc).isoformat()

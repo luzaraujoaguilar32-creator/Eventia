@@ -87,3 +87,12 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 ## Enlaces
 - **Repositorio GitHub:** `https://github.com/luzaraujoaguilar32-creator/Eventia`
 - **Despliegue:** pendiente / en preparación para Avance 3 y Entrega Final.
+
+## Avance 3 — Roles, pagos sandbox y pruebas automatizadas
+
+- **Roles y control de acceso:** soporte para roles `client`, `staff` y `admin` desde PostgreSQL, con validación de identidad mediante JWT, control de propiedad/permisos en el backend y filtrado de reservaciones según el rol del usuario autenticado (`client` consulta solo lo propio; `staff` y `admin` consultan reservaciones globales).
+- **Herramientas MCP y flujo del chat:** integración de las 6 herramientas MCP (`get_packages`, `check_availability`, `create_quotation`, `get_reservations`, `create_reservation` y `get_event_details`) con cálculo de cotizaciones según cantidad de personas y servicios, respaldo local cuando no hay clave externa de IA configurada y visualización de herramientas ejecutadas en Streamlit.
+- **Suscripciones y pagos en modo prueba (`sandbox`):** generación de sesión de prueba (`POST /payments/create-checkout-session`) y confirmación de pago (`POST /payments/sandbox/confirm`) que activa el estado de suscripción (`paid` / `active`) sin realizar cargos reales. El bloqueo o restricción de funciones exclusivas del plan Premium frente al plan gratuito queda previsto para etapas posteriores.
+- **Pruebas automatizadas (`pytest`):** ejecución de la suite de pruebas desde la raíz del proyecto con:
+  ```bash
+  pytest -v
