@@ -93,7 +93,7 @@ def api_headers() -> dict:
 
 def check_api_health() -> bool:
     try:
-        res = requests.get(f"{API_BASE_URL}/health", timeout=3)
+        res = requests.get(f"{API_BASE_URL}/health", timeout=60)
         return res.status_code == 200
     except requests.RequestException:
         return False
@@ -125,7 +125,7 @@ def send_chat_prompt(prompt_text: str) -> None:
             f"{API_BASE_URL}/chat/message",
             json={"message": prompt_text},
             headers=api_headers(),
-            timeout=25,
+            timeout=90,
         )
         if res.status_code == 200:
             data = res.json()
@@ -201,7 +201,7 @@ with st.sidebar:
                         res = requests.post(
                             f"{API_BASE_URL}/auth/login",
                             json={"email": email.strip(), "password": password},
-                            timeout=10,
+                            timeout=60,
                         )
                         if res.status_code == 200:
                             token_val = res.json().get("access_token")
@@ -229,7 +229,7 @@ with st.sidebar:
                                 "email": reg_email.strip(),
                                 "password": reg_password,
                             },
-                            timeout=10,
+                            timeout=60,
                         )
                         if res.status_code in (200, 201):
                             st.success("Cuenta creada. Ahora inicia sesión en la pestaña anterior.")
@@ -300,7 +300,7 @@ with tab_payments:
                     res = requests.post(
                         f"{API_BASE_URL}/payments/create-checkout-session",
                         headers=api_headers(),
-                        timeout=10,
+                        timeout=60,
                     )
                     if res.status_code == 200:
                         checkout = res.json().get("checkout_session", {})
@@ -336,7 +336,7 @@ with tab_payments:
                             "plan_code": plan_input,
                         },
                         headers=api_headers(),
-                        timeout=10,
+                        timeout=60,
                     )
                     if res.status_code == 200:
                         st.success("Pago confirmado y suscripción activada.")
