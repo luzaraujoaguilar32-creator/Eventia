@@ -6,9 +6,9 @@
 **Fecha de entrega:** lunes 7 de diciembre de 2026  
 **Repositorio:** https://github.com/luzaraujoaguilar32-creator/Eventia
 
-Este documento presenta la versión casi final del proyecto **Eventia** correspondiente al **Avance 3**, incluyendo el despliegue activo en Render, las seis herramientas MCP conectadas al contexto real autorizado por rol, el flujo completo de suscripciones en modo prueba (`sandbox` / Stripe), las medidas de seguridad básica, las pruebas automatizadas con `pytest` y la guía paso a paso para revisión y evidencia. Los documentos anteriores se conservan en [`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`] y [`docs/Avance 2.md`](docs/Avance%202.md).
+En este documento incluimos lo solicitado en el avance # 3, es la versión previa al final del proyecto **Eventia** que se entregara el dia jueves, en este avance se incluye el despliegue activo en Render, las seis herramientas MCP conectadas al contexto real autorizado por rol, el flujo completo de suscripciones en modo prueba (`sandbox` / Stripe), las medidas de seguridad básica, las pruebas automatizadas con `pytest` y la guía paso a paso para revisión y evidencia. Los documentos anteriores se conservan en PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf que está en el primer correo solicitado y en [`docs/Avance 2.md`](docs/Avance%202.md) que se encuentra en el apartado de docs.
 
----
+
 
 ## 1. Enlaces del despliegue (Render) y repositorio
 
@@ -18,8 +18,8 @@ Este documento presenta la versión casi final del proyecto **Eventia** correspo
 * **Documentación Interactiva (Swagger UI):** https://eventia-jgy3.onrender.com/docs
 * **Documentación general:** [`README.md`](README.md)
 
----
 
+---
 ## 2. Checklist de requisitos del Avance 3
 
 | Requisito | Estado | Evidencia / Ubicación en el repo |
@@ -33,6 +33,7 @@ Este documento presenta la versión casi final del proyecto **Eventia** correspo
 | Documentación técnica y guía de revisión | Actualizado | [`README.md`](README.md), [`Avance 3.md`](Avance%203.md), [`docs/architecture.md`](docs/architecture.md), [`docs/team-work.md`](docs/team-work.md) |
 
 ---
+
 
 ## 3. Arquitectura desplegada y ajustes realizados para Render
 
@@ -65,6 +66,8 @@ Implementadas en [`mcp_server/server.py`](mcp_server/server.py), orquestadas seg
 3. [`mcp_client/client.py`](mcp_client/client.py) (`run_mcp_flow_for_message`) selecciona y ejecuta las herramientas MCP pertinentes inyectando `user_id` y `user_role` para aplicar reglas de visibilidad y propiedad.
 4. [`ai/provider.py`](ai/provider.py) (`AIProvider.answer`) recibe los resultados reales de las herramientas y el rol del usuario (`user_role`) para generar una respuesta fundamentada exclusivamente en datos reales. Si no hay clave externa de IA configurada (`API_KEY`), `_fallback_response` formatea directamente los resultados reales de las 6 herramientas.
 5. El turno de conversación se almacena en MongoDB (`chat_history`) y en Streamlit se visualizan tanto la respuesta como las herramientas MCP ejecutadas.
+
+
 
 ---
 
@@ -99,7 +102,7 @@ Ubicada en [`tests/test_avance3.py`](tests/test_avance3.py) y [`tests/test_healt
 * `test_mcp_flow_packages_and_reservations`: valida que `run_mcp_flow_for_message` invoque `get_packages` y `get_reservations` respetando `user_id="1"` y `user_role="client"`.
 * `test_sandbox_payment_requires_auth`: comprueba que una petición sin token a `POST /payments/sandbox/confirm` sea rechazada con código `401` o `403`.
 
-### 7.2 Pasos para revisar en producción/staging (Render)
+### 7.2 Pasos para que se revise: en producción/staging (Render)
 1. Abrir el frontend desplegado: https://eventia-frontend-5jhb.onrender.com (esperar unos segundos si el servicio estaba en reposo hasta ver **API conectada** en el panel lateral).
 2. Registrar un usuario nuevo desde la pestaña **Registrarse** e iniciar sesión en **Iniciar sesión**.
 3. En la pestaña del **Asistente Inteligente**, enviar mensajes que activen las 6 herramientas MCP:
@@ -126,7 +129,7 @@ python scripts/test_mcp_tools.py
 
 ---
 
-## 8. Bitácora de cambios (Avance 2 → Avance 3)
+## 8. Bitácora de cambios (en comparación entre avance 2  a avance 3)
 
 | Módulo / Archivo | Cambio realizado en Avance 3 |
 |---|---|
@@ -138,6 +141,6 @@ python scripts/test_mcp_tools.py
 
 ---
 
-## 9. Evidencia visual (Capturas de funcionamiento)
+## 9. Capturas de funcionamiento
 Aqui van las capturitas de rato las pongo morrr
 
