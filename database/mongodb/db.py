@@ -16,7 +16,6 @@ client_kwargs = {
 
 if MONGODB_URL and ("mongodb+srv://" in MONGODB_URL or "tls=true" in MONGODB_URL.lower()):
     client_kwargs["tls"] = True
-    client_kwargs["tlsCAFile"] = certifi.where()
     if app_env != "development":
         client_kwargs["tlsAllowInvalidCertificates"] = True
 
