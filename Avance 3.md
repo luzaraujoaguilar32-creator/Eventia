@@ -76,7 +76,6 @@ Implementado en [`payments/stripe_service.py`](payments/stripe_service.py) y [`p
 2. **Confirmación en modo prueba (`POST /payments/sandbox/confirm`):** protegido mediante `Depends(get_current_user)` y validación `ensure_owner_or_staff(current_user, str(payload.user_id))`. Registra el evento en MongoDB y ejecuta `_record_subscription_in_sql` para activar la suscripción (`plan = "premium_monthly"`, `status = "active"`) en PostgreSQL (`subscriptions`) sin cargos reales.
 3. **Recepción de webhook (`POST /payments/stripe/webhook`):** valida la firma criptográfica (`STRIPE_WEBHOOK_SECRET`) y sincroniza el estado de suscripción entre Stripe, MongoDB y PostgreSQL.
 
-*(Nota de alcance: la activación y persistencia del estado de suscripción está completa; el bloqueo diferencial de funciones exclusivas del plan Premium frente al plan gratuito queda previsto para la entrega final).*
 
 ---
 
@@ -140,5 +139,5 @@ python scripts/test_mcp_tools.py
 ---
 
 ## 9. Evidencia visual (Capturas de funcionamiento)
+Aqui van las capturitas de rato las pongo morrr
 
-*(Pega aquí tus capturas de pantalla directamente en el editor web de GitHub o reemplaza esta sección con las imágenes del despliegue en Render, las 6 herramientas MCP ejecutándose en el chat, el pago sandbox confirmado y la salida de `pytest -v`).*
