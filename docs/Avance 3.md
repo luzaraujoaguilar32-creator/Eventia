@@ -19,7 +19,6 @@ En este documento incluimos lo solicitado en el avance # 3, es la versión previ
 - **Documentación general:** [`README.md`](README.md)
 
 
----
 ## 2. Checklist de requisitos del Avance 3
 
 | Requisito | Estado | Evidencia / Ubicación en el repo |
@@ -32,7 +31,7 @@ En este documento incluimos lo solicitado en el avance # 3, es la versión previ
 | Pruebas automatizadas y evidencia reproducible | Implementado | [`tests/test_avance3.py`](tests/test_avance3.py), [`tests/test_health.py`](tests/test_health.py), [`scripts/test_mcp_tools.py`](scripts/test_mcp_tools.py), [`docs/testing-and-evidence.md`](docs/testing-and-evidence.md) |
 | Documentación técnica y guía de revisión | Actualizado | [`README.md`](README.md), [`Avance 3.md`](Avance%203.md), [`docs/architecture.md`](docs/architecture.md), [`docs/team-work.md`](docs/team-work.md) |
 
----
+
 
 
 ## 3. Arquitectura desplegada y ajustes realizados para Render
@@ -44,7 +43,7 @@ Eventia opera con una arquitectura distribuida conectando el frontend en Streaml
 - **Tolerancia a arranque frío en Render ([`frontend/app.py`](frontend/app.py)):** se ampliaron los tiempos de espera HTTP desde Streamlit hacia el backend (`60s` para `/health`, `/auth/login`, `/auth/register` y `/payments/*`, y `90s` para `/chat/message`) y se alineó el payload de registro (`name`, `email`, `password`).
 - **Sincronización dual de suscripciones ([`payments/webhook.py`](payments/webhook.py)):** las confirmaciones de pago registran la transacción en MongoDB y actualizan automáticamente la tabla `subscriptions` (`plan`, `status = "active"`, `stripe_subscription_id`) en PostgreSQL mediante `_record_subscription_in_sql`.
 
----
+
 
 ## 4. Herramientas MCP y chatbot con contexto real autorizado
 
@@ -91,7 +90,7 @@ Implementado en [`payments/stripe_service.py`](payments/stripe_service.py) y [`p
   - En `POST /payments/sandbox/confirm`, `ensure_owner_or_staff` impide que un cliente confirme pagos o suscripciones a nombre de otro `user_id` (respondiendo `401`/`403` si no está autenticado o autorizado).
 - **Gestión segura de secretos ([`.gitignore`](.gitignore), [`.env.example`](.env.example)):** credenciales de PostgreSQL, MongoDB, JWT, IA y Stripe inyectadas mediante variables de entorno en Render y excluidas del control de versiones.
 
----
+
 
 ## 7. Pruebas automatizadas y pasos para revisar
 
@@ -127,7 +126,7 @@ pytest -v
 python scripts/test_mcp_tools.py
 ```
 
----
+
 
 ## 8. Bitácora de cambios (en comparación entre avance 2  a avance 3)
 
@@ -139,7 +138,7 @@ python scripts/test_mcp_tools.py
 | [`database/mongodb/db.py`](database/mongodb/db.py), [`frontend/app.py`](frontend/app.py) y [`requirements.txt`](requirements.txt) | Se configuró TLS/`certifi` en MongoDB, timeouts de 60–90s en Streamlit, cabecera JWT en confirmación sandbox, ajuste de campo `name` en registro y compatibilidad Linux en Render. |
 | [`tests/test_avance3.py`](tests/test_avance3.py), [`README.md`](README.md) y [`Avance 3.md`](Avance%203.md) | Se creó la suite de pruebas automatizadas del Avance 3 y se publicaron los enlaces activos de Render y la documentación técnica. |
 
----
+
 
 ## 9. Capturas de funcionamiento
 Aqui van las capturitas de rato las pongo morrr
