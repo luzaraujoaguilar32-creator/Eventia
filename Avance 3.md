@@ -6,7 +6,7 @@
 **Fecha de entrega:** lunes 7 de diciembre de 2026  
 **Repositorio:** https://github.com/luzaraujoaguilar32-creator/Eventia
 
-Este documento describe el estado real de la versión casi final del proyecto **Eventia** correspondiente al **Avance 3**, incluyendo el despliegue en Render, las herramientas MCP conectadas al contexto autorizado, el flujo completo de pagos en modo prueba, la seguridad básica, las pruebas automatizadas y la guía de demostración. Los documentos anteriores se conservan en [`PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`](PROPUESTA%20EVENTIA%20PROYECTO%20INTEGRADOR-AVANCE%201.pdf) y [`docs/Avance 2.md`](docs/Avance%202.md).
+En este documento estan los avances realizados en comparacion al avance 2 enviado el martes 1 de diciembre, aqui describimos excantamente el estado casi final del proyecto **Eventia** correspondiente al **Avance 3** solicitado, incluyendo el despliegue en Render, las herramientas MCP conectadas al contexto autorizado, el flujo completo de pagos en modo prueba, la seguridad básica, las pruebas automatizadas y la guía de demostración. Los documentos anteriores se conservan en `PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf` que se encuentra en el primer correo enviado y [`docs/Avance 2.md`](docs/Avance%202.md).
 
 ---
 
