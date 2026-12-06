@@ -84,9 +84,6 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 - **Primer flujo del chatbot:** endpoint `POST /chat/message` integrado con `mcp_client/client.py` y `ai/provider.py`, registrando turnos en `chat_history`.
 - **Pagos en modo sandbox:** endpoints `POST /payments/create-checkout-session`, `POST /payments/sandbox/confirm` y `POST /payments/stripe/webhook` en `payments/`.
 
-## Enlaces
-- **Repositorio GitHub:** `https://github.com/luzaraujoaguilar32-creator/Eventia`
-- **Despliegue:** pendiente / en preparación para Avance 3 y Entrega Final.
 
 ## Avance 3 — Roles, pagos sandbox y pruebas automatizadas
 
@@ -96,3 +93,9 @@ Desarrollar una aplicación web para administrar clientes, eventos, espacios, pa
 - **Pruebas automatizadas (`pytest`):** ejecución de la suite de pruebas desde la raíz del proyecto con:
   ```bash
   pytest -v
+
+  ## Enlaces
+- **Repositorio GitHub:** https://github.com/luzaraujoaguilar32-creator/Eventia
+- **Aplicación Web (Frontend Streamlit):** https://eventia-frontend-5jhb.onrender.com
+- **API Backend (FastAPI):** https://eventia-jgy3.onrender.com
+- **Documentación Interactiva (Swagger UI):** https://eventia-jgy3.onrender.com/docs
