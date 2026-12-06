@@ -68,7 +68,6 @@ Implementadas en [`mcp_server/server.py`](mcp_server/server.py), orquestadas seg
 
 
 
----
 
 ## 5. Flujo completo de pagos en modo prueba (`sandbox` / Stripe)
 
@@ -79,7 +78,7 @@ Implementado en [`payments/stripe_service.py`](payments/stripe_service.py) y [`p
 3. **Recepción de webhook (`POST /payments/stripe/webhook`):** valida la firma criptográfica (`STRIPE_WEBHOOK_SECRET`) y sincroniza el estado de suscripción entre Stripe, MongoDB y PostgreSQL.
 
 
----
+
 
 ## 6. Seguridad básica implementada
 
