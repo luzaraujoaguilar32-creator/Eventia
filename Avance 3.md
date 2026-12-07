@@ -133,10 +133,24 @@ python scripts/test_mcp_tools.py
 | [`database/mongodb/db.py`](database/mongodb/db.py), [`frontend/app.py`](frontend/app.py) y [`requirements.txt`](requirements.txt) | Se configuró TLS/`certifi` en MongoDB, timeouts de 60–90s en Streamlit, cabecera JWT en confirmación sandbox, ajuste de campo `name` en registro y compatibilidad Linux en Render. |
 | [`tests/test_avance3.py`](tests/test_avance3.py), [`README.md`](README.md) y [`Avance 3.md`](Avance%203.md) | Se creó la suite de pruebas automatizadas del Avance 3 y se publicaron los enlaces activos de Render y la documentación técnica. |
 
-
 ## 9. Capturas de funcionamiento
+
+### Despliegue, API y acceso
 <img width="957" height="503" alt="image" src="https://github.com/user-attachments/assets/b332d6b8-aab4-4423-b4c0-4a424f30afa7" />
 <img width="959" height="499" alt="image" src="https://github.com/user-attachments/assets/bfac4cba-5f15-45c8-9764-929e3da7914c" />
 <img width="958" height="497" alt="image" src="https://github.com/user-attachments/assets/f56cdc92-8712-418e-acac-fac476d695f3" />
+
+### Chatbot y herramientas MCP
 <img width="950" height="438" alt="image" src="https://github.com/user-attachments/assets/d3384ecf-0862-4a57-8d1a-3520ef1ab456" />
 <img width="959" height="370" alt="image" src="https://github.com/user-attachments/assets/ff2316c2-1344-46f8-8e5a-2f59b905a6e9" />
+<img width="959" height="449" alt="image" src="https://github.com/user-attachments/assets/d58802b7-293d-4310-b0ce-a5fb16719915" />
+<img width="959" height="442" alt="image" src="https://github.com/user-attachments/assets/55e5807c-0c9e-4b79-8a7c-2174712aaf5f" />
+<img width="957" height="447" alt="image" src="https://github.com/user-attachments/assets/b14a29ff-e25e-4b0c-aa48-f5c522ebff9b" />
+
+### Pagos en modo prueba y pruebas automatizadas
+<img width="958" height="443" alt="image" src="https://github.com/user-attachments/assets/47223cbb-c31a-458d-a16a-9f8c709d0dcd" />
+<img width="959" height="440" alt="image" src="https://github.com/user-attachments/assets/0cd0a947-266f-4c24-b076-2191d729cd71" />
+<img width="958" height="451" alt="image" src="https://github.com/user-attachments/assets/2de65dd0-089f-4f4c-a4d4-abb5f8eea882" />
+
+
+
