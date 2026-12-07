@@ -142,7 +142,9 @@ python scripts/test_mcp_tools.py
 <img width="950" height="438" alt="image" src="https://github.com/user-attachments/assets/d3384ecf-0862-4a57-8d1a-3520ef1ab456" />
 <img width="959" height="370" alt="image" src="https://github.com/user-attachments/assets/ff2316c2-1344-46f8-8e5a-2f59b905a6e9" />
 <img width="959" height="449" alt="image" src="https://github.com/user-attachments/assets/d58802b7-293d-4310-b0ce-a5fb16719915" />
+<br>
 vista del chatbot e inicio de sesion:
+<br>
 <img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
 <img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
 <img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
