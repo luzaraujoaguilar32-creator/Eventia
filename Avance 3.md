@@ -135,5 +135,5 @@ python scripts/test_mcp_tools.py
 
 
 ## 9. Capturas de funcionamiento
-Aqui van las capturitas de rato las pongo morrr
+<img width="957" height="503" alt="image" src="https://github.com/user-attachments/assets/b332d6b8-aab4-4423-b4c0-4a424f30afa7" />
 
