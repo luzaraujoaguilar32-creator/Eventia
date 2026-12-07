@@ -142,10 +142,17 @@ python scripts/test_mcp_tools.py
 <img width="950" height="438" alt="image" src="https://github.com/user-attachments/assets/d3384ecf-0862-4a57-8d1a-3520ef1ab456" />
 <img width="959" height="370" alt="image" src="https://github.com/user-attachments/assets/ff2316c2-1344-46f8-8e5a-2f59b905a6e9" />
 <img width="959" height="449" alt="image" src="https://github.com/user-attachments/assets/d58802b7-293d-4310-b0ce-a5fb16719915" />
-<img width="959" height="442" alt="image" src="https://github.com/user-attachments/assets/55e5807c-0c9e-4b79-8a7c-2174712aaf5f" />
-<img width="957" height="447" alt="image" src="https://github.com/user-attachments/assets/b14a29ff-e25e-4b0c-aa48-f5c522ebff9b" />
-<img width="958" height="443" alt="image" src="https://github.com/user-attachments/assets/47223cbb-c31a-458d-a16a-9f8c709d0dcd" />
-<img width="959" height="440" alt="image" src="https://github.com/user-attachments/assets/0cd0a947-266f-4c24-b076-2191d729cd71" />
+vista del chatbot e inicio de sesion:
+<img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
+<img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
+<img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
+
+Funcionamiento del chatbot:
+<img width="1600" height="751" alt="image" src="https://github.com/user-attachments/assets/b2018038-482e-4496-90eb-3f4fe38a67ac" />
+
+Método de pago: 
+<img width="955" height="447" alt="image" src="https://github.com/user-attachments/assets/4ad914de-f3c1-488b-8d72-17999365af5a" />
+<img width="1600" height="660" alt="image" src="https://github.com/user-attachments/assets/6841fe9f-d80b-442d-8dbe-9608a579382b" />
 
 
 
