@@ -138,6 +138,25 @@ python scripts/test_mcp_tools.py
 | [`tests/test_avance3.py`](tests/test_avance3.py), [`README.md`](README.md) y [`Avance 3.md`](Avance%203.md) | Se creó la suite de pruebas automatizadas del Avance 3 y se publicaron los enlaces activos de Render y la documentación técnica. |
 
 
-
 ## 9. Capturas de funcionamiento
-Aqui van las capturitas de rato las pongo morrr
+
+<img width="957" height="503" alt="image" src="https://github.com/user-attachments/assets/b332d6b8-aab4-4423-b4c0-4a424f30afa7" />
+<img width="959" height="499" alt="image" src="https://github.com/user-attachments/assets/bfac4cba-5f15-45c8-9764-929e3da7914c" />
+<img width="958" height="497" alt="image" src="https://github.com/user-attachments/assets/f56cdc92-8712-418e-acac-fac476d695f3" />
+<img width="950" height="438" alt="image" src="https://github.com/user-attachments/assets/d3384ecf-0862-4a57-8d1a-3520ef1ab456" />
+<img width="959" height="370" alt="image" src="https://github.com/user-attachments/assets/ff2316c2-1344-46f8-8e5a-2f59b905a6e9" />
+<img width="959" height="449" alt="image" src="https://github.com/user-attachments/assets/d58802b7-293d-4310-b0ce-a5fb16719915" />
+<br>
+vista del chatbot e inicio de sesion:
+<br>
+<img width="579" height="141" alt="image" src="https://github.com/user-attachments/assets/8bda2b3c-01d8-424a-9622-fb9ea96d5fdb" />
+<img width="947" height="438" alt="image" src="https://github.com/user-attachments/assets/2ccc0339-4d43-4e7e-812f-cb716dbfbb09" />
+<img width="945" height="419" alt="image" src="https://github.com/user-attachments/assets/e7e0a37f-6487-4638-99fb-769c2f156d9b" />
+
+Funcionamiento del chatbot:
+<img width="1600" height="751" alt="image" src="https://github.com/user-attachments/assets/b2018038-482e-4496-90eb-3f4fe38a67ac" />
+
+Método de pago: 
+<img width="955" height="447" alt="image" src="https://github.com/user-attachments/assets/4ad914de-f3c1-488b-8d72-17999365af5a" />
+<img width="1600" height="660" alt="image" src="https://github.com/user-attachments/assets/6841fe9f-d80b-442d-8dbe-9608a579382b" />
+
