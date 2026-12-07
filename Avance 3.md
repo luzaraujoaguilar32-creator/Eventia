@@ -136,4 +136,5 @@ python scripts/test_mcp_tools.py
 
 ## 9. Capturas de funcionamiento
 <img width="957" height="503" alt="image" src="https://github.com/user-attachments/assets/b332d6b8-aab4-4423-b4c0-4a424f30afa7" />
+<img width="959" height="499" alt="image" src="https://github.com/user-attachments/assets/8ff5dcf1-8af3-469e-acd7-ff0b4ad1fb60" />
 
