@@ -252,16 +252,38 @@ st.markdown(
 tab_chat, tab_payments = st.tabs(["💬 Asistente IA & MCP", "💳 Suscripción y Pagos (Sandbox)"])
 
 with tab_chat:
-    col_q1, col_q2, col_q3 = st.columns(3)
-    with col_q1:
-        if st.button("📦 Ver paquetes disponibles", use_container_width=True):
-            send_chat_prompt("Muéstrame los paquetes disponibles y sus precios.")
+    st.caption("Herramientas MCP rápidas (6 herramientas activas + limpieza de vista)")
+
+    row1_c1, row1_c2, row1_c3, row1_c4 = st.columns(4)
+    with row1_c1:
+        if st.button("📦 Paquetes", help="get_packages", use_container_width=True):
+            send_chat_prompt("Muéstrame los paquetes y servicios adicionales disponibles y sus precios.")
             st.rerun()
-    with col_q2:
-        if st.button("📅 Consultar mis reservaciones", use_container_width=True):
-            send_chat_prompt("Consulta mis reservaciones actuales.")
+    with row1_c2:
+        if st.button("🗓️ Disponibilidad", help="check_availability", use_container_width=True):
+            send_chat_prompt("Consulta la disponibilidad de espacios para la fecha 2026-12-15.")
             st.rerun()
-    with col_q3:
+    with row1_c3:
+        if st.button("🧾 Cotizar", help="create_quotation", use_container_width=True):
+            send_chat_prompt("Crea una cotización con 1 Paquete Ejecutivo para la fecha 2026-12-15.")
+            st.rerun()
+    with row1_c4:
+        if st.button("📋 Mis reservas", help="get_reservations", use_container_width=True):
+            send_chat_prompt("Consulta mis reservaciones registradas.")
+            st.rerun()
+
+    row2_c1, row2_c2, row2_c3 = st.columns(3)
+    with row2_c1:
+        if st.button("➕ Reservar", help="create_reservation", use_container_width=True):
+            send_chat_prompt(
+                "Crea una solicitud de reservación para la fecha 2026-12-20 en el espacio Salon Principal con el paquete Paquete Ejecutivo."
+            )
+            st.rerun()
+    with row2_c2:
+        if st.button("🔎 Detalle evento", help="get_event_details", use_container_width=True):
+            send_chat_prompt("Consulta los detalles del evento registrado llamado Boda.")
+            st.rerun()
+    with row2_c3:
         if st.button("🧹 Limpiar vista del chat", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
