@@ -1,4 +1,5 @@
 import os
+import re
 import requests
 import streamlit as st
 
@@ -80,9 +81,14 @@ for key, default in {
     "messages": [],
     "last_session_id": None,
     "last_checkout": None,
+    "last_payment_confirmation": None,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
+
+
+def _is_valid_email(email_str: str) -> bool:
+    return bool(re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email_str.strip()))
 
 
 def api_headers() -> dict:
@@ -103,10 +109,17 @@ def fetch_current_user() -> None:
     if not st.session_state.token:
         st.session_state.user = None
         return
+    prev_plan = (st.session_state.user or {}).get("plan")
+    prev_status = (st.session_state.user or {}).get("subscription_status")
     try:
         res = requests.get(f"{API_BASE_URL}/auth/me", headers=api_headers(), timeout=6)
         if res.status_code == 200:
-            st.session_state.user = res.json()
+            user_data = res.json()
+            if prev_plan and "premium" in str(prev_plan).lower() and str(user_data.get("plan", "free")).lower() == "free":
+                user_data["plan"] = prev_plan
+                if prev_status:
+                    user_data["subscription_status"] = prev_status
+            st.session_state.user = user_data
         else:
             st.session_state.token = None
             st.session_state.user = None
@@ -173,12 +186,16 @@ with st.sidebar:
         display_name = user_info.get("full_name") or user_info.get("email") or "Usuario"
         user_email = user_info.get("email", "")
         user_id = user_info.get("id", "")
+        user_role = user_info.get("role", "client")
+        user_plan = user_info.get("plan", "free")
+        plan_label = "✨ Premium" if "premium" in str(user_plan).lower() else f"Plan: {user_plan}"
         st.markdown(
             f"""
             <div class="status-card">
-                <div style="font-size:0.78rem;color:#fbbf24;font-weight:600;">SESIÓN ACTIVA</div>
+                <div style="font-size:0.78rem;color:#fbbf24;font-weight:600;">SESIÓN ACTIVA · {user_role.upper()}</div>
                 <div style="font-size:1.05rem;font-weight:700;color:#fff8f0;margin-top:0.2rem;">{display_name}</div>
                 <div style="font-size:0.84rem;color:#c7b8a9;">{user_email}</div>
+                <div style="font-size:0.82rem;color:#fbbf24;margin-top:0.25rem;">{plan_label} ({user_plan})</div>
                 <div style="font-size:0.75rem;color:#9e8f82;margin-top:0.35rem;">ID: <code>{user_id}</code></div>
             </div>
             """,
@@ -188,6 +205,7 @@ with st.sidebar:
             st.session_state.token = None
             st.session_state.user = None
             st.session_state.messages = []
+            st.session_state.last_payment_confirmation = None
             st.rerun()
     else:
         auth_tab1, auth_tab2 = st.tabs(["Iniciar sesión", "Registrarse"])
@@ -197,22 +215,25 @@ with st.sidebar:
                 password = st.text_input("Contraseña", type="password")
                 submitted = st.form_submit_button("Entrar", type="primary", use_container_width=True)
                 if submitted:
-                    try:
-                        res = requests.post(
-                            f"{API_BASE_URL}/auth/login",
-                            json={"email": email.strip(), "password": password},
-                            timeout=60,
-                        )
-                        if res.status_code == 200:
-                            token_val = res.json().get("access_token")
-                            st.session_state.token = token_val
-                            fetch_current_user()
-                            st.success("Sesión iniciada.")
-                            st.rerun()
-                        else:
-                            st.error(res.json().get("detail", "Credenciales inválidas."))
-                    except requests.RequestException as exc:
-                        st.error(f"Error de red: {exc}")
+                    if not email.strip() or not password:
+                        st.error("Ingresa tu correo y contraseña.")
+                    else:
+                        try:
+                            res = requests.post(
+                                f"{API_BASE_URL}/auth/login",
+                                json={"email": email.strip(), "password": password},
+                                timeout=60,
+                            )
+                            if res.status_code == 200:
+                                token_val = res.json().get("access_token")
+                                st.session_state.token = token_val
+                                fetch_current_user()
+                                st.success("Sesión iniciada.")
+                                st.rerun()
+                            else:
+                                st.error(res.json().get("detail", "Credenciales inválidas."))
+                        except requests.RequestException as exc:
+                            st.error(f"Error de red: {exc}")
 
         with auth_tab2:
             with st.form("register_form"):
@@ -221,22 +242,31 @@ with st.sidebar:
                 reg_password = st.text_input("Contraseña", type="password")
                 reg_submit = st.form_submit_button("Crear cuenta", use_container_width=True)
                 if reg_submit:
-                    try:
-                        res = requests.post(
-                            f"{API_BASE_URL}/auth/register",
-                            json={
-                                "name": reg_name.strip(),
-                                "email": reg_email.strip(),
-                                "password": reg_password,
-                            },
-                            timeout=60,
-                        )
-                        if res.status_code in (200, 201):
-                            st.success("Cuenta creada. Ahora inicia sesión en la pestaña anterior.")
-                        else:
-                            st.error(res.json().get("detail", "No se pudo registrar."))
-                    except requests.RequestException as exc:
-                        st.error(f"Error de red: {exc}")
+                    clean_name = reg_name.strip()
+                    clean_email = reg_email.strip()
+                    if not clean_name:
+                        st.error("Escribe tu nombre completo.")
+                    elif not clean_email or not _is_valid_email(clean_email):
+                        st.error("Ingresa un correo electrónico válido.")
+                    elif not reg_password or len(reg_password) < 4:
+                        st.error("Ingresa una contraseña de al menos 4 caracteres.")
+                    else:
+                        try:
+                            res = requests.post(
+                                f"{API_BASE_URL}/auth/register",
+                                json={
+                                    "name": clean_name,
+                                    "email": clean_email,
+                                    "password": reg_password,
+                                },
+                                timeout=60,
+                            )
+                            if res.status_code in (200, 201):
+                                st.success("Cuenta creada. Ahora inicia sesión en la pestaña anterior.")
+                            else:
+                                st.error(res.json().get("detail", "No se pudo registrar."))
+                        except requests.RequestException as exc:
+                            st.error(f"Error de red: {exc}")
 
 
 st.markdown(
@@ -361,9 +391,22 @@ with tab_payments:
                         timeout=60,
                     )
                     if res.status_code == 200:
-                        st.success("Pago confirmado y suscripción activada.")
-                        st.json(res.json())
+                        confirm_data = res.json()
+                        st.session_state.last_payment_confirmation = confirm_data
+                        if st.session_state.user is not None:
+                            st.session_state.user["plan"] = confirm_data.get(
+                                "plan_code", plan_input
+                            )
+                            st.session_state.user["subscription_status"] = confirm_data.get(
+                                "subscription_status", "active"
+                            )
+                        fetch_current_user()
+                        st.rerun()
                     else:
                         st.error(res.json().get("detail", "No se pudo confirmar el pago."))
                 except requests.RequestException as exc:
                     st.error(f"Error de red: {exc}")
+
+            if st.session_state.last_payment_confirmation:
+                st.success("Pago confirmado y suscripción activada.")
+                st.json(st.session_state.last_payment_confirmation)

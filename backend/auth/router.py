@@ -1,12 +1,14 @@
+import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.database import get_pg_session
+from backend.database import get_pg_session, mongo_db
 from backend.auth.security import hash_password, verify_password, create_access_token, get_current_user
 from database.postgres.db import User, Role, Subscription
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
+
 
 class RegisterRequest(BaseModel):
     name: str
@@ -14,13 +16,24 @@ class RegisterRequest(BaseModel):
     password: str
     role: str = "client"
 
+
 class LoginRequest(BaseModel):
     email: str
     password: str
 
+
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(data: RegisterRequest, db: Session = Depends(get_pg_session)):
+    name_clean = data.name.strip()
     email_clean = data.email.lower().strip()
+
+    if not name_clean:
+        raise HTTPException(status_code=400, detail="El nombre completo es obligatorio")
+    if not email_clean or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email_clean):
+        raise HTTPException(status_code=400, detail="Ingresa un correo electrónico válido")
+    if not data.password or len(data.password) < 4:
+        raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 4 caracteres")
+
     if db.query(User).filter(User.email == email_clean).first():
         raise HTTPException(status_code=400, detail="El correo ya está registrado")
 
@@ -29,10 +42,10 @@ def register(data: RegisterRequest, db: Session = Depends(get_pg_session)):
         raise HTTPException(status_code=400, detail="Rol inválido. Usa: client, staff o admin")
 
     new_user = User(
-        name=data.name.strip(),
+        name=name_clean,
         email=email_clean,
         password_hash=hash_password(data.password),
-        role_id=role_obj.id
+        role_id=role_obj.id,
     )
     db.add(new_user)
     db.flush()
@@ -50,9 +63,10 @@ def register(data: RegisterRequest, db: Session = Depends(get_pg_session)):
             "id": str(new_user.id),
             "name": new_user.name,
             "email": new_user.email,
-            "role": role_obj.name
-        }
+            "role": role_obj.name,
+        },
     }
+
 
 @router.post("/login")
 def login(data: LoginRequest, db: Session = Depends(get_pg_session)):
@@ -68,10 +82,39 @@ def login(data: LoginRequest, db: Session = Depends(get_pg_session)):
             "id": str(user.id),
             "name": user.name,
             "email": user.email,
-            "role": user.role.name
-        }
+            "role": user.role.name,
+        },
     }
 
+
 @router.get("/me")
-def get_profile(current_user: dict = Depends(get_current_user)):
-    return current_user
+def get_profile(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_pg_session),
+):
+    profile = dict(current_user)
+    user_id_str = str(current_user.get("id", "")).strip()
+    plan_val = "free"
+    status_val = "active"
+
+    try:
+        uid_int = int(user_id_str)
+        sub = db.query(Subscription).filter(Subscription.user_id == uid_int).first()
+    except (ValueError, TypeError):
+        sub = None
+
+    if sub and sub.plan:
+        plan_val = sub.plan
+        status_val = sub.status or "active"
+    elif user_id_str:
+        mongo_sub = mongo_db["subscriptions"].find_one(
+            {"user_id": user_id_str},
+            {"_id": 0},
+        )
+        if mongo_sub and mongo_sub.get("plan_code"):
+            plan_val = mongo_sub["plan_code"]
+            status_val = mongo_sub.get("status", "active")
+
+    profile["plan"] = plan_val
+    profile["subscription_status"] = status_val
+    return profile

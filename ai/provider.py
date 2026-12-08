@@ -58,18 +58,35 @@ class AIProvider:
                     partes.append("No hay reservaciones registradas para mostrar.")
                 else:
                     lineas_r = [
-                        f"- Fecha: {r.get('event_date')} | Espacio: {r.get('space_id')} | Estado: {r.get('status')}"
+                        f"- Nombre: {r.get('event_name', 'Sin nombre')} | Fecha: {r.get('event_date')} | "
+                        f"Espacio: {r.get('space_id')} | Estado: {r.get('status')}"
                         for r in reservas
                     ]
                     partes.append("Reservaciones encontradas:\n" + "\n".join(lineas_r))
 
             elif tool == "create_reservation":
                 if data.get("status") == "ok":
-                    partes.append(
-                        f"{data.get('message', 'Reservación creada.')} (ID: {data.get('reservation_id')})"
+                    ev_name = data.get("event_name", "Evento")
+                    msg = (
+                        f"{data.get('message', 'Reservación creada.')} "
+                        f"(ID: {data.get('reservation_id')} | Nombre actual: {ev_name})"
                     )
+                    if not data.get("has_custom_name"):
+                        msg += (
+                            "\nIngresa el nombre que deseas ponerle a tu reservación/evento "
+                            "(por ejemplo: 'Ponle de nombre Boda López a mi reservación')."
+                        )
+                    partes.append(msg)
                 else:
                     partes.append(data.get("message", "No se pudo crear la reservación."))
+
+            elif tool == "set_event_name":
+                if data.get("status") == "ok":
+                    partes.append(
+                        f"{data.get('message')} Fecha: {data.get('event_date')} | Espacio: {data.get('space_id')}."
+                    )
+                else:
+                    partes.append(data.get("message", "No se pudo asignar el nombre."))
 
             elif tool == "get_event_details":
                 ev = data.get("event")
@@ -96,7 +113,9 @@ class AIProvider:
         prompt = (
             "Eres el asistente virtual de Eventia (gestión de eventos, paquetes, reservaciones y cotizaciones). "
             f"El usuario autenticado tiene el rol '{user_role}'. "
-            "Responde en español de forma clara y útil usando únicamente los datos reales de las herramientas.\n\n"
+            "Responde en español de forma clara y útil usando únicamente los datos reales de las herramientas. "
+            "Si el resultado incluye 'create_reservation' con 'status': 'ok' y 'has_custom_name': false, "
+            "confirma la reservación y pídele al usuario que ingrese el nombre que quiere darle a su reservación/evento.\n\n"
             f"Mensaje del usuario: {message}\n"
             f"Resultados de herramientas MCP:\n{contexto}"
         )
