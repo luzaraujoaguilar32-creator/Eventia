@@ -9,7 +9,7 @@
 
 ## Índice de consulta rápida
 1. [Enlaces del proyecto y vista general](#1-enlaces-del-proyecto-y-vista-general)
-2. [11 requisitos obligatorios](#2-trazabilidad-de-los-11-requisitos-obligatorios)
+2. [11 requisitos obligatorios](#2-11-requisitos-obligatorios)
 3. [Arquitectura del sistema y despliegue en producción](#3-arquitectura-del-sistema-y-despliegue-en-producción)
 4. [Bases de datos: propósito, estructura, relación y acceso](#4-bases-de-datos-propósito-estructura-relación-y-acceso)
 5. [Interfaz conversacional (IA) y servidor/cliente MCP](#5-interfaz-conversacional-ia-y-servidorcliente-mcp)
