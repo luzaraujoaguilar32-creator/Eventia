@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime, timezone
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -44,21 +45,34 @@ def _get_user_plan(current_user: dict, db: Session) -> str:
     user_id_str = str(current_user.get("id", "")).strip()
     plan_val = str(current_user.get("plan") or "free").strip() or "free"
 
+    pg_uid = None
     try:
-        uid_int = int(user_id_str)
-        sub = db.query(Subscription).filter(Subscription.user_id == uid_int).first()
-    except (ValueError, TypeError):
-        sub = None
+        pg_uid = uuid.UUID(user_id_str)
+    except ValueError:
+        try:
+            pg_uid = int(user_id_str)
+        except (ValueError, TypeError):
+            pg_uid = None
+
+    sub = (
+        db.query(Subscription).filter(Subscription.user_id == pg_uid).first()
+        if pg_uid is not None
+        else None
+    )
 
     if sub and sub.plan:
-        plan_val = sub.plan
+        plan_val = "free" if sub.status in {"canceled", "inactive"} else sub.plan
     elif user_id_str:
         mongo_sub = mongo_db["subscriptions"].find_one(
             {"user_id": user_id_str},
             {"_id": 0},
         )
         if mongo_sub and mongo_sub.get("plan_code"):
-            plan_val = mongo_sub["plan_code"]
+            plan_val = (
+                "free"
+                if mongo_sub.get("status") in {"canceled", "inactive"}
+                else mongo_sub["plan_code"]
+            )
 
     return plan_val
 

@@ -1,7 +1,7 @@
 """Webhook y confirmación de pagos en modo sandbox para Eventia."""
-
+import uuid
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Request, HTTPException, Depends
 from pydantic import BaseModel
 import stripe
@@ -21,32 +21,43 @@ class SandboxConfirmRequest(BaseModel):
     plan_code: str = "premium_monthly"
 
 
+def _parse_pg_user_id(user_id: str):
+    raw_id = str(user_id).strip()
+    try:
+        return uuid.UUID(raw_id)
+    except ValueError:
+        try:
+            return int(raw_id)
+        except (ValueError, TypeError):
+            return None
+
+
 def _record_subscription_in_sql(
     user_id: str,
     plan_code: str = "premium_monthly",
     session_id: str | None = None,
+    status: str = "active",
 ) -> None:
-    """Actualiza o crea el registro de suscripción en la base relacional si es posible."""
-    try:
-        uid_int = int(str(user_id))
-    except (ValueError, TypeError):
+    """Actualiza o crea el registro de suscripción en PostgreSQL."""
+    parsed_uid = _parse_pg_user_id(user_id)
+    if parsed_uid is None:
         return
 
     db = SessionLocal()
     try:
-        sub = db.query(Subscription).filter(Subscription.user_id == uid_int).first()
+        sub = db.query(Subscription).filter(Subscription.user_id == parsed_uid).first()
         if sub:
             sub.plan = plan_code
-            sub.status = "active"
+            sub.status = status
             if session_id:
                 sub.stripe_subscription_id = session_id
         else:
             sub = Subscription(
-                user_id=uid_int,
+                user_id=parsed_uid,
                 plan=plan_code,
-                status="active",
-                stripe_customer_id=f"cus_sandbox_{uid_int}",
-                stripe_subscription_id=session_id or f"sub_sandbox_{uid_int}",
+                status=status,
+                stripe_customer_id=f"cus_sandbox_{user_id}",
+                stripe_subscription_id=session_id or f"sub_sandbox_{user_id}",
             )
             db.add(sub)
         db.commit()
@@ -61,15 +72,17 @@ def _record_subscription_in_mongo(
     plan_code: str = "premium_monthly",
     session_id: str | None = None,
     event_type: str = "sandbox.payment.confirmed",
+    status: str = "active",
 ) -> None:
-    now_iso = datetime.now(timezone.utc).isoformat()
+    tz_utc_minus_6 = timezone(timedelta(hours=-6))
+    now_iso = datetime.now(tz_utc_minus_6).isoformat()
     mongo_db["subscriptions"].update_one(
         {"user_id": str(user_id)},
         {
             "$set": {
                 "user_id": str(user_id),
                 "plan_code": plan_code,
-                "status": "active",
+                "status": status,
                 "last_session_id": session_id,
                 "last_event": event_type,
                 "updated_at": now_iso,
@@ -84,7 +97,7 @@ def _record_subscription_in_mongo(
         "user_id": str(user_id),
         "session_id": session_id,
         "plan_code": plan_code,
-        "status": "paid",
+        "status": "paid" if status == "active" else status,
         "mode": "sandbox",
         "event_type": event_type,
         "created_at": now_iso,
@@ -93,6 +106,7 @@ def _record_subscription_in_mongo(
         user_id=user_id,
         plan_code=plan_code,
         session_id=session_id,
+        status=status,
     )
 
 
@@ -121,12 +135,16 @@ def confirm_sandbox_payment(
 
 @router.post("/stripe/webhook")
 async def stripe_webhook(request: Request):
-    """Recibe eventos de webhook de Stripe (o eventos de prueba) y registra el estado."""
+    """Recibe eventos de webhook de Stripe (o eventos de prueba en modo local) y registra el estado."""
     raw_body = await request.body()
     signature = request.headers.get("stripe-signature")
 
     webhook_secret = (settings.stripe_webhook_secret or "").strip()
-    if webhook_secret and signature and "tu_" not in webhook_secret.lower():
+    has_real_secret = bool(webhook_secret and "tu_" not in webhook_secret.lower())
+
+    if has_real_secret:
+        if not signature:
+            raise HTTPException(status_code=400, detail="Falta firma de Stripe.")
         stripe.api_key = settings.stripe_secret_key
         try:
             event = stripe.Webhook.construct_event(raw_body, signature, webhook_secret)
@@ -145,16 +163,26 @@ async def stripe_webhook(request: Request):
     client_ref = data_obj.get("client_reference_id")
     session_id = data_obj.get("id")
 
-    if event_type in (
-        "checkout.session.completed",
-        "customer.subscription.created",
-        "customer.subscription.updated",
-    ):
-        if client_ref:
+    if client_ref:
+        if event_type in (
+            "checkout.session.completed",
+            "customer.subscription.created",
+            "customer.subscription.updated",
+        ):
             _record_subscription_in_mongo(
                 user_id=str(client_ref),
+                plan_code="premium_monthly",
                 session_id=session_id,
                 event_type=event_type,
+                status="active",
+            )
+        elif event_type == "customer.subscription.deleted":
+            _record_subscription_in_mongo(
+                user_id=str(client_ref),
+                plan_code="free",
+                session_id=session_id,
+                event_type=event_type,
+                status="canceled",
             )
 
     return {"received": True, "event_type": event_type}
