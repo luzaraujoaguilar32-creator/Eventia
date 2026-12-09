@@ -390,17 +390,84 @@ async def run_mcp_flow_for_message(
                 )
             )
 
-    # 6. Catálogo de salones, paquetes y servicios
-    is_greeting = bool(
-        re.fullmatch(
-            r"(?:hola|buenos d[ií]as|buenas tardes|buenas noches|buenas|qu[eé] tal|ey|hey)(?:\s+.*)?",
-            text_lower.strip().rstrip("¡!?. "),
+    # 6. Comparar paquetes (Premium)
+    if is_compare_intent and is_premium:
+        raw_pkgs = await mcp.call_tool("get_packages", {})
+        payload_pkgs = _extract_tool_payload(raw_pkgs)
+        if isinstance(payload_pkgs, dict):
+            payload_pkgs["_plan_tier"] = "premium"
+        direct_results.append(
+            {
+                "tool": "compare_packages",
+                "arguments": {"plan": user_plan},
+                "result": payload_pkgs,
+            }
         )
-    ) and len(text_lower.split()) <= 10
 
-    if (not tool_calls and not direct_results and not is_greeting) or (
-        is_packages_intent and not is_quotation_intent and not is_reservation_intent
-    ):
+    # 7. Recomendaciones personalizadas (Premium)
+    if is_recommend_intent and is_premium:
+        raw_pkgs = await mcp.call_tool("get_packages", {})
+        payload_pkgs = _extract_tool_payload(raw_pkgs)
+        if isinstance(payload_pkgs, dict):
+            payload_pkgs["_plan_tier"] = "premium"
+        direct_results.append(
+            {
+                "tool": "recommend_event",
+                "arguments": {"message": message, "plan": user_plan},
+                "result": payload_pkgs,
+            }
+        )
+
+    # 8. Saludos y consultas generales de IA (sin disparar catálogo completo)
+    saludos = (
+        "hola",
+        "buenos dias",
+        "buenos días",
+        "buenas tardes",
+        "buenas noches",
+        "buenas",
+        "que tal",
+        "qué tal",
+        "ey",
+        "hey",
+        "en que me puedes ayudar",
+        "en qué me puedes ayudar",
+    )
+    is_greeting = (
+        not is_packages_intent
+        and not is_quotation_intent
+        and not is_reservation_intent
+        and not is_availability_intent
+        and not is_event_details_intent
+        and not is_compare_intent
+        and not is_recommend_intent
+        and any(s in text_lower for s in saludos)
+        and len(text_lower.split()) <= 12
+    )
+
+    is_general_ai_query = (
+        not tool_calls
+        and not direct_results
+        and not is_packages_intent
+        and not is_greeting
+    )
+
+    if is_greeting or is_general_ai_query:
+        direct_results.append(
+            {
+                "tool": "ai_assistant",
+                "arguments": {"mode": "greeting" if is_greeting else "general", "plan": user_plan},
+                "result": {
+                    "status": "ok",
+                    "mode": "greeting" if is_greeting else "general",
+                    "plan_tier": "premium" if is_premium else "free",
+                    "user_message": message,
+                },
+            }
+        )
+
+    # 9. Catálogo de salones, paquetes y servicios (solo cuando se pide explícitamente)
+    if is_packages_intent and not is_quotation_intent and not is_reservation_intent and not is_compare_intent and not is_recommend_intent:
         tool_calls.append(("get_packages", {}))
 
     results = list(direct_results)

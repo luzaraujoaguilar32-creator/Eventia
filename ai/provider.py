@@ -170,6 +170,72 @@ class AIProvider:
                             f"Evento: {ev.get('name')} | Fecha: {ev.get('event_date')} | "
                             f"Espacio: {ev.get('space_name', ev.get('space_id', ''))}"
                         )
+            elif tool == "compare_packages":
+                paquetes = data.get("items", [])
+                if paquetes:
+                    lineas_cmp = [
+                        f"- **{p.get('name')}** (${p.get('price')}): {p.get('description')}"
+                        for p in paquetes
+                    ]
+                    partes.append(
+                        "Comparativa de paquetes disponibles (Plan Premium):\n"
+                        + "\n".join(lineas_cmp)
+                        + "\n\nDiferencia clave: el Paquete Esencial cubre reuniones íntimas, "
+                        "el Paquete Ejecutivo está orientado a graduaciones/XV años/corporativos "
+                        "y el Paquete Gala Premium incluye la experiencia completa para bodas y grandes eventos."
+                    )
+
+            elif tool == "recommend_event":
+                paquetes = data.get("items", [])
+                salones = data.get("spaces", [])
+                msg_low = message.lower()
+                if "boda" in msg_low or "gala" in msg_low:
+                    rec_pkg = "Paquete Gala Premium ($55,000)"
+                    rec_salon = "Salón Principal o Salón Jardín"
+                elif "gradu" in msg_low or "xv" in msg_low or "corporat" in msg_low:
+                    rec_pkg = "Paquete Ejecutivo ($28,500)"
+                    rec_salon = "Salón Ejecutivo o Salón Principal"
+                else:
+                    rec_pkg = "Paquete Esencial ($12,000)"
+                    rec_salon = salones[0] if salones else "Salón Principal"
+
+                partes.append(
+                    f"Recomendación personalizada (Plan Premium):\n"
+                    f"- Salón sugerido: {rec_salon}\n"
+                    f"- Paquete recomendado: {rec_pkg}\n"
+                    f"- Complementos sugeridos: Banquete por persona ($220 c/u), DJ e iluminación ($4,500) y Fotografía y video ($6,000)."
+                )
+
+            elif tool == "ai_assistant":
+                mode = data.get("mode", "general")
+                if mode == "greeting":
+                    if is_premium:
+                        partes.append(
+                            "¡Hola! Soy el asistente avanzado de Eventia (Plan Premium). "
+                            "Puedo ayudarte a consultar salones, paquetes y servicios, comparar paquetes, "
+                            "darte recomendaciones personalizadas, generar cotizaciones detalladas y guardadas, "
+                            "revisar disponibilidad y registrar reservaciones desde aquí."
+                        )
+                    else:
+                        partes.append(
+                            "¡Hola! Soy el asistente de Eventia (Plan Gratis). "
+                            "Puedo ayudarte a consultar salones, paquetes y servicios, verificar disponibilidad de fechas, "
+                            "calcular cotizaciones básicas y consultar el estado básico de tus eventos."
+                        )
+                else:
+                    if is_premium:
+                        partes.append(
+                            "Sugerencias ampliadas de logística para tu evento (Plan Premium):\n"
+                            "1. Confirma primero fecha, aforo exacto y salón (Principal, Jardín o Ejecutivo).\n"
+                            "2. Define el paquete base y calcula banquetes por persona más servicios (DJ, decoración, foto/video).\n"
+                            "3. Reserva con anticipación y asigna un nombre identificador al evento para dar seguimiento completo."
+                        )
+                    else:
+                        partes.append(
+                            "Sugerencia básica de logística (Plan Gratis): revisa disponibilidad de fecha, "
+                            "elige un paquete base y calcula una cotización estimada. "
+                            "(En Plan Premium obtienes asesoría ampliada, comparativas y reserva directa)."
+                        )
 
         return "\n\n".join(partes) if partes else "Consulta procesada correctamente."
 
@@ -198,6 +264,9 @@ class AIProvider:
             "Responde en español de forma clara y útil usando únicamente los datos reales de las herramientas. "
             "Cuando el resultado incluya 'get_packages', muestra únicamente los salones (solo sus nombres, sin fechas ni horarios), "
             "los paquetes disponibles y los servicios adicionales; no muestres fechas ni eventos registrados de otros clientes. "
+            "Si el resultado incluye 'compare_packages', compara los paquetes disponibles y sus diferencias de forma clara. "
+            "Si el resultado incluye 'recommend_event', da una recomendación personalizada de salón, paquete y complementos según el mensaje del usuario. "
+            "Si el resultado incluye 'ai_assistant', responde al saludo o consulta general de logística según el nivel del plan sin listar todo el catálogo. "
             "Si el resultado incluye 'check_availability', muestra los salones disponibles con su horario en viñetas "
             "y cada salón ocupado en su propia viñeta en el siguiente renglón como '- <Nombre del salón>: Ocupado'. "
             "Si el resultado incluye 'create_reservation' con 'status': 'ok' y 'requires_event_name': true, "
