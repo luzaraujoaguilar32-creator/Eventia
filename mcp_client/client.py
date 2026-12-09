@@ -199,10 +199,12 @@ async def run_mcp_flow_for_message(
         k in text_lower for k in ("reservar", "apartar", "hacer reserva", "crear reservacion", "crear reservación")
     )
     is_quotation_intent = any(
-        k in text_lower for k in ("cotiz", "cotízame", "cotizme", "cotizame", "cuanto", "cuánto", "presupuesto")
+        k in text_lower for k in ("cotiz", "cotíz", "cuanto", "cuánto", "presupuesto")
     )
     is_compare_intent = any(k in text_lower for k in ("comparar", "compara", "diferencia entre paquetes"))
-    is_recommend_intent = any(k in text_lower for k in ("recomiend", "recomendacion", "recomendación", "suger"))
+    is_recommend_intent = any(
+        k in text_lower for k in ("recomiend", "recomiénd", "recomend", "suger")
+    )
     is_packages_intent = any(
         k in text_lower for k in ("paquete", "servicio", "catalogo", "catálogo", "menu", "menú")
     )
@@ -377,7 +379,7 @@ async def run_mcp_flow_for_message(
             nombre_evento = llamado_match.group(1).strip()
         else:
             nombre_evento = re.sub(
-                r"^(?:dame\s+|mu[eé]strame\s+|ver\s+|consulta\s+los\s+)?(?:detalles del evento|detalle del evento|info del evento|buscar evento|nombre del evento)\s*(?:registrado\s+)?",
+                r"^(?:dame\s+|mu[eé]strame\s+|ver\s+|consulta\s+los\s+)?(?:detalles?\s+(?:del|de)\s+(?:even?to|reservaci[oó]n)|info\s+(?:del|de)\s+even?to|buscar\s+even?to|nombre\s+(?:del|de)\s+even?to)\s*(?:registrado\s+)?",
                 "",
                 message.strip(),
                 flags=re.IGNORECASE,
@@ -449,6 +451,8 @@ async def run_mcp_flow_for_message(
         not tool_calls
         and not direct_results
         and not is_packages_intent
+        and not is_compare_intent
+        and not is_recommend_intent
         and not is_greeting
     )
 

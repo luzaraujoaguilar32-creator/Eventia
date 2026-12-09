@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+import unicodedata
 from datetime import datetime, timezone
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -279,21 +280,55 @@ def set_reservation_event_name(event_name: str, user_id: str = "") -> dict:
     }
 
 
+def _normalize_search_text(text: str) -> str:
+    without_accents = "".join(
+        ch for ch in unicodedata.normalize("NFD", text or "") if unicodedata.category(ch) != "Mn"
+    )
+    return re.sub(r"\s+", " ", without_accents).strip().lower()
+
+
 @mcp.tool()
 def get_event_details(event_name: str) -> dict:
     """Consultar detalles de un evento registrado en MongoDB por su nombre."""
     cleaned = re.sub(r"[.!?]+$", "", event_name.strip()).strip()
-    event = events_col.find_one({"name": {"$regex": cleaned, "$options": "i"}}, {"_id": 0})
+    norm_target = _normalize_search_text(cleaned)
+    if not norm_target:
+        return {"status": "not_found", "event": None}
+
+    pattern = {"$regex": re.escape(cleaned), "$options": "i"}
+    event = events_col.find_one(
+        {"$or": [{"name": pattern}, {"event_name": pattern}]},
+        {"_id": 0},
+    )
+
     if not event:
-        res_doc = reservations_col.find_one({"event_name": {"$regex": cleaned, "$options": "i"}}, {"_id": 0})
+        for doc in events_col.find({}, {"_id": 0}):
+            candidate = _normalize_search_text(str(doc.get("name") or doc.get("event_name") or ""))
+            if candidate and (norm_target == candidate or norm_target in candidate or candidate in norm_target):
+                event = doc
+                break
+
+    if not event:
+        res_doc = reservations_col.find_one(
+            {"$or": [{"event_name": pattern}, {"name": pattern}]},
+            {"_id": 0},
+        )
+        if not res_doc:
+            for doc in reservations_col.find({}, {"_id": 0}):
+                candidate = _normalize_search_text(str(doc.get("event_name") or doc.get("name") or ""))
+                if candidate and (norm_target == candidate or norm_target in candidate or candidate in norm_target):
+                    res_doc = doc
+                    break
         if res_doc:
             event = {
-                "name": res_doc.get("event_name"),
+                "name": res_doc.get("event_name") or res_doc.get("name"),
                 "event_date": res_doc.get("event_date"),
                 "space_id": res_doc.get("space_id"),
                 "package": res_doc.get("package"),
+                "total": res_doc.get("total"),
                 "status": res_doc.get("status"),
             }
+
     if not event:
         return {"status": "not_found", "event": None}
     return {"status": "ok", "event": event}
