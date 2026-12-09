@@ -152,8 +152,8 @@ python scripts/test_mcp_tools.py
 
 ## 8. Cambios respecto al avance anterior y limitaciones
 
-### 8.1 Cambios del Avance final respecto al Avance 3 (`8 archivos modificados`, `956+` / `191-`)
-| Archivo / Módulo | Cambios principales registrados en el diff |
+### 8.1 Cambios del Avance final respecto al Avance 3 
+| Archivo / Módulo | Cambios principales|
 |---|---|
 | [`backend/auth/router.py`](../backend/auth/router.py) | Se añadieron `UpdateRoleRequest`, `GET /auth/users` y `POST /auth/users/role` con `require_roles(current_user, {"admin"})` y validación de roles (`client`, `staff`, `admin`) e IDs (UUID o entero). |
 | [`backend/main.py`](../backend/main.py) | Se incorporó `_get_user_plan` para determinar el plan efectivo (`free` o `premium`) desde el rol o las tablas/colecciones de suscripciones y pasarlo a `run_mcp_flow_for_message` y `ai_provider.answer`. |
