@@ -34,7 +34,7 @@
 
 
 
-## 2. Trazabilidad de los 11 requisitos obligatorios
+## 2. 11 requisitos obligatorios
 
 | # | Requisito obligatorio (Unidad 4) | Archivos clave en el repositorio | Endpoints / Funciones / Módulos principales |
 |---|---|---|---|
