@@ -1,4 +1,4 @@
-# Documentación Técnica y Arquitectura del Proyecto Integrador — Eventia
+# Documentación técnica y arquitectura del proyecto integrador — Eventia
 **Asignatura:** Programación Lógica y Funcional — Unidad 4  
 **Proyecto:** Eventia (Plataforma inteligente de gestión y cotización de eventos con IA y MCP)  
 **Docente:** Alvarez Aspeitia Mauricio Alberto  
@@ -32,7 +32,7 @@
 
 
 
-## 2. Trazabilidad de los 11 requisitos obligatorios
+## 2. 11 requisitos obligatorios
 
 | # | Requisito obligatorio (Unidad 4) | Archivos clave en el repositorio | Endpoints / Funciones / Módulos principales |
 |---|---|---|---|
@@ -202,15 +202,7 @@ pytest -v
 python scripts/test_mcp_tools.py
 ```
 
-### 9.4 Resumen de cambios recientes (`Avance 3` → `Avance final`)
-Comparación entre carpetas (`8 archivos modificados`, `956 adiciones` y `191 eliminaciones`):
-- `backend/auth/router.py`: `UpdateRoleRequest`, `GET /auth/users` y `POST /auth/users/role` con `require_roles(current_user, {"admin"})` y validación de roles/IDs (UUID o entero).
-- `backend/main.py`: `_get_user_plan` para resolver el plan efectivo (`free` / `premium`) según rol o suscripción en PostgreSQL/MongoDB.
-- `mcp_client/client.py` y `mcp_server/server.py`: fechas en español y 2 dígitos, desglose de ítems, reglas de plan Premium (`plan_restriction`), `needs_date`, nombre obligatorio del evento (`requires_event_name` / `has_pending_nameless_reservation` / `allow_direct_reply`), `DEFAULT_SPACES`, `available_spaces`, búsqueda sin acentos en `get_event_details`, `compare_packages`, `recommend_event` y `ai_assistant`.
-- `ai/provider.py` y `frontend/app.py`: respuestas adaptadas a `user_plan`, límite de historial en plan Gratis, borradores de chat, botón de cancelar suscripción (`POST /payments/cancel-subscription`) y pestaña `Admin Roles`.
-- `payments/stripe_service.py` y `payments/webhook.py`: zona horaria `UTC-6`, `_parse_pg_user_id` (UUID o entero), `POST /payments/cancel-subscription`, exigencia de `stripe-signature` cuando hay `STRIPE_WEBHOOK_SECRET` real y manejo de `customer.subscription.deleted`.
-
-### 9.5 Limitaciones actuales
+### 9.4 Limitaciones actuales
 - **Arranque en frío en Render:** el primer request tras inactividad puede demorar mientras levanta el servicio en la nube.
 - **Simulación en modo prueba:** los pagos operan en entorno `sandbox` sin cargos reales y requieren la configuración productiva de la Sección 7 para cobros reales.
 - **Sincronización SQL al cancelar:** `POST /payments/cancel-subscription` actualiza MongoDB; conviene invocar también `_record_subscription_in_sql(..., status="canceled")` para mantener ambos motores alineados en cancelaciones directas.
