@@ -152,7 +152,7 @@ python scripts/test_mcp_tools.py
 
 ## 8. Cambios respecto al avance anterior y limitaciones
 
-### 8.1 Cambios del Avance final respecto al Avance 3 
+### 8.1 Cambios del avance final respecto al avance 3 
 | Archivo / Módulo | Cambios principales|
 |---|---|
 | [`backend/auth/router.py`](../backend/auth/router.py) | Se añadieron `UpdateRoleRequest`, `GET /auth/users` y `POST /auth/users/role` con `require_roles(current_user, {"admin"})` y validación de roles (`client`, `staff`, `admin`) e IDs (UUID o entero). |
