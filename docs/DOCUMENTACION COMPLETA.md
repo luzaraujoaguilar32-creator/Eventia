@@ -7,7 +7,7 @@
 
 
 
-## Índice de consulta rápida
+## Índice
 1. [Enlaces del proyecto y vista general](#1-enlaces-del-proyecto-y-vista-general)
 2. [Requisitos obligatorios](#2-trazabilidad-de-los-11-requisitos-obligatorios)
 3. [Arquitectura del sistema y despliegue en producción](#3-arquitectura-del-sistema-y-despliegue-en-producción)
