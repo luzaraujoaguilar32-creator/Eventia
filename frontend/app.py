@@ -82,6 +82,8 @@ for key, default in {
     "last_session_id": None,
     "last_checkout": None,
     "last_payment_confirmation": None,
+    "chat_draft": "",
+    "pending_draft": None,
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
@@ -128,15 +130,18 @@ def fetch_current_user() -> None:
 
 
 def send_chat_prompt(prompt_text: str) -> None:
+    cleaned = (prompt_text or "").strip()
+    if not cleaned:
+        return
     if not st.session_state.token:
         st.warning("Inicia sesión en la barra lateral para consultar al asistente.")
         return
 
-    st.session_state.messages.append({"role": "user", "content": prompt_text, "tools": []})
+    st.session_state.messages.append({"role": "user", "content": cleaned, "tools": []})
     try:
         res = requests.post(
             f"{API_BASE_URL}/chat/message",
-            json={"message": prompt_text},
+            json={"message": cleaned},
             headers=api_headers(),
             timeout=90,
         )
@@ -206,6 +211,7 @@ with st.sidebar:
             st.session_state.user = None
             st.session_state.messages = []
             st.session_state.last_payment_confirmation = None
+            st.session_state["pending_draft"] = ""
             st.rerun()
     else:
         auth_tab1, auth_tab2 = st.tabs(["Iniciar sesión", "Registrarse"])
@@ -282,40 +288,43 @@ st.markdown(
 tab_chat, tab_payments = st.tabs(["💬 Asistente IA & MCP", "💳 Suscripción y Pagos (Sandbox)"])
 
 with tab_chat:
+    if st.session_state.get("pending_draft") is not None:
+        st.session_state["chat_draft"] = st.session_state["pending_draft"]
+        st.session_state["pending_draft"] = None
+
     st.caption("Herramientas MCP rápidas (6 herramientas activas + limpieza de vista)")
 
     row1_c1, row1_c2, row1_c3, row1_c4 = st.columns(4)
     with row1_c1:
         if st.button("📦 Paquetes", help="get_packages", use_container_width=True):
-            send_chat_prompt("Muéstrame los paquetes y servicios adicionales disponibles y sus precios.")
+            st.session_state["pending_draft"] = "Muéstrame los paquetes y servicios adicionales disponibles."
             st.rerun()
     with row1_c2:
         if st.button("🗓️ Disponibilidad", help="check_availability", use_container_width=True):
-            send_chat_prompt("Consulta la disponibilidad de espacios para la fecha 2026-12-15.")
+            st.session_state["pending_draft"] = "Quiero checar la disponibilidad de "
             st.rerun()
     with row1_c3:
         if st.button("🧾 Cotizar", help="create_quotation", use_container_width=True):
-            send_chat_prompt("Crea una cotización con 1 Paquete Ejecutivo para la fecha 2026-12-15.")
+            st.session_state["pending_draft"] = "Cotízame un evento con "
             st.rerun()
     with row1_c4:
         if st.button("📋 Mis reservas", help="get_reservations", use_container_width=True):
-            send_chat_prompt("Consulta mis reservaciones registradas.")
+            st.session_state["pending_draft"] = "Consulta mis reservaciones registradas."
             st.rerun()
 
     row2_c1, row2_c2, row2_c3 = st.columns(3)
     with row2_c1:
         if st.button("➕ Reservar", help="create_reservation", use_container_width=True):
-            send_chat_prompt(
-                "Crea una solicitud de reservación para la fecha 2026-12-20 en el espacio Salon Principal con el paquete Paquete Ejecutivo."
-            )
+            st.session_state["pending_draft"] = "Quiero reservar "
             st.rerun()
     with row2_c2:
         if st.button("🔎 Detalle evento", help="get_event_details", use_container_width=True):
-            send_chat_prompt("Consulta los detalles del evento registrado llamado Boda.")
+            st.session_state["pending_draft"] = "Muéstrame los detalles del evento "
             st.rerun()
     with row2_c3:
         if st.button("🧹 Limpiar vista del chat", use_container_width=True):
             st.session_state.messages = []
+            st.session_state["pending_draft"] = ""
             st.rerun()
 
     st.divider()
@@ -331,10 +340,20 @@ with tab_chat:
                 pills = "".join(f'<span class="tool-pill">🔧 {t}</span>' for t in tools)
                 st.markdown(pills, unsafe_allow_html=True)
 
-    user_prompt = st.chat_input("Escribe tu consulta (ej. 'Revisa disponibilidad para 120 personas')...")
-    if user_prompt:
-        send_chat_prompt(user_prompt)
-        st.rerun()
+    col_input, col_btn = st.columns([6, 1])
+    with col_input:
+        current_prompt = st.text_input(
+            "Mensaje",
+            key="chat_draft",
+            placeholder="Escribe tu consulta (ej. 'Quiero checar la disponibilidad de 15 de diciembre de 2026')...",
+            label_visibility="collapsed",
+        )
+    with col_btn:
+        if st.button("Enviar", type="primary", use_container_width=True):
+            text_to_send = current_prompt
+            st.session_state["pending_draft"] = ""
+            send_chat_prompt(text_to_send)
+            st.rerun()
 
 with tab_payments:
     st.subheader("Plan Premium · Modo Sandbox / Pruebas")

@@ -13,8 +13,9 @@ class AIProvider:
     def _fallback_response(self, message: str, tool_results: list[dict] | None = None) -> str:
         if not tool_results:
             return (
-                "Hola, soy el asistente de Eventia. Puedo ayudarte a consultar paquetes y servicios, "
-                "verificar disponibilidad de fechas (ej. 2026-12-12), ver reservaciones o calcular una cotización."
+                "Hola, soy el asistente de Eventia. Puedo ayudarte a consultar salones, paquetes y servicios, "
+                "verificar disponibilidad de fechas (ej. 2026-12-12 o 15 de diciembre de 2026), "
+                "ver reservaciones o calcular una cotización."
             )
 
         partes = []
@@ -23,25 +24,44 @@ class AIProvider:
             data = entry.get("result", {})
 
             if tool == "get_packages":
+                salones = data.get("spaces", [])
                 paquetes = data.get("items", [])
                 servicios = data.get("additional_services", [])
-                lineas_p = [f"- {p.get('name')}: ${p.get('price')} ({p.get('description')})" for p in paquetes]
-                lineas_s = [f"- {s.get('name')}: ${s.get('cost')}" for s in servicios]
-                if lineas_p:
+                if salones:
+                    lineas_sp = [f"- {sp}" for sp in salones]
+                    partes.append("Salones disponibles:\n" + "\n".join(lineas_sp))
+                if paquetes:
+                    lineas_p = [f"- {p.get('name')}: ${p.get('price')} ({p.get('description')})" for p in paquetes]
                     partes.append("Paquetes disponibles:\n" + "\n".join(lineas_p))
-                if lineas_s:
+                if servicios:
+                    lineas_s = [f"- {s.get('name')}: ${s.get('cost')}" for s in servicios]
                     partes.append("Servicios adicionales:\n" + "\n".join(lineas_s))
 
             elif tool == "check_availability":
                 fecha = data.get("event_date", "")
-                if data.get("available"):
-                    partes.append(f"La fecha {fecha} está disponible para reservar.")
-                else:
-                    ocupados = data.get("occupied_events", [])
-                    detalles = ", ".join(
-                        f"{ev.get('name')} ({ev.get('space_name')}, {ev.get('schedule')})" for ev in ocupados
+                disponibles = data.get("available_spaces", [])
+                ocupados = data.get("occupied_events", [])
+                ocupados_ids = {
+                    str(ev.get("space_id", "")).strip().lower()
+                    for ev in ocupados
+                    if ev.get("space_id")
+                }
+
+                lineas_av = [f"Disponibilidad para la fecha {fecha}:"]
+                for sp in disponibles:
+                    lineas_av.append(
+                        f"- {sp.get('space_name', sp.get('space_id', 'Espacio'))} "
+                        f"(Horario: {sp.get('schedule', '09:00 - 23:00')})"
                     )
-                    partes.append(f"La fecha {fecha} ya tiene eventos registrados: {detalles}.")
+
+                for sp_id in sorted(ocupados_ids):
+                    nombre_sp = sp_id.replace("_", " ").title()
+                    lineas_av.append(f"- {nombre_sp}: Ocupado")
+
+                if len(lineas_av) == 1:
+                    lineas_av.append(data.get("message", f"Consulta de disponibilidad para {fecha}."))
+
+                partes.append("\n".join(lineas_av))
 
             elif tool == "create_quotation":
                 total = data.get("total", 0)
@@ -65,18 +85,35 @@ class AIProvider:
                     partes.append("Reservaciones encontradas:\n" + "\n".join(lineas_r))
 
             elif tool == "create_reservation":
-                if data.get("status") == "ok":
-                    ev_name = data.get("event_name", "Evento")
-                    msg = (
-                        f"{data.get('message', 'Reservación creada.')} "
-                        f"(ID: {data.get('reservation_id')} | Nombre actual: {ev_name})"
+                if data.get("status") == "needs_date":
+                    partes.append(data.get("message", "¿Para qué fecha deseas hacer la reservación?"))
+                elif data.get("status") == "ok":
+                    espacio_txt = data.get("space_name") or data.get("space_id", "")
+                    fecha_txt = data.get("event_date", "")
+                    total_txt = data.get("total", 0)
+                    desglose = data.get("breakdown", [])
+                    lineas_b = [
+                        f"  • {b.get('name')} x{b.get('quantity')}: ${b.get('subtotal')}"
+                        for b in desglose
+                    ]
+                    resumen = (
+                        f"Resumen de tu reservación (ID: {data.get('reservation_id')}):\n"
+                        f"- Salón: {espacio_txt}\n"
+                        f"- Fecha: {fecha_txt}\n"
+                        f"- Paquete base: {data.get('package', 'Paquete Ejecutivo')}"
                     )
-                    if not data.get("has_custom_name"):
-                        msg += (
-                            "\nIngresa el nombre que deseas ponerle a tu reservación/evento "
-                            "(por ejemplo: 'Ponle de nombre Boda López a mi reservación')."
+                    if lineas_b:
+                        resumen += "\n- Detalle de conceptos:\n" + "\n".join(lineas_b)
+                    resumen += f"\n- Total estimado: ${total_txt}"
+
+                    if data.get("requires_event_name"):
+                        pregunta_nombre = (
+                            "Nombre del evento obligatorio: ¿qué nombre le quieres poner a tu evento? "
+                            "Escríbelo aquí (por ejemplo: 'Boda López' o 'Guadalupe')."
                         )
-                    partes.append(msg)
+                        partes.append(f"{resumen}\n\n{pregunta_nombre}")
+                    else:
+                        partes.append(f"{resumen}\n- Nombre del evento: {data.get('event_name')}")
                 else:
                     partes.append(data.get("message", "No se pudo crear la reservación."))
 
@@ -111,9 +148,12 @@ class AIProvider:
 
         contexto = json.dumps(tool_results or [], ensure_ascii=False, indent=2)
         prompt = (
-            "Eres el asistente virtual de Eventia (gestión de eventos, paquetes, reservaciones y cotizaciones). "
+            "Eres el asistente virtual de Eventia (gestión de eventos, salones, paquetes, reservaciones y cotizaciones). "
             f"El usuario autenticado tiene el rol '{user_role}'. "
             "Responde en español de forma clara y útil usando únicamente los datos reales de las herramientas. "
+            "Cuando el resultado incluya 'get_packages', muestra únicamente los salones (solo sus nombres, sin fechas ni horarios), "
+            "los paquetes disponibles y los servicios adicionales; no muestres fechas ni eventos registrados de otros clientes. "
+            "Si el resultado incluye 'check_availability', muestra los salones disponibles con su horario y los eventos ocupados si existen. "
             "Si el resultado incluye 'create_reservation' con 'status': 'ok' y 'has_custom_name': false, "
             "confirma la reservación y pídele al usuario que ingrese el nombre que quiere darle a su reservación/evento.\n\n"
             f"Mensaje del usuario: {message}\n"

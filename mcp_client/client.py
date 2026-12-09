@@ -8,7 +8,27 @@ from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from mcp_server.server import mcp, set_reservation_event_name
+from mcp_server.server import (
+    mcp,
+    set_reservation_event_name,
+    has_pending_nameless_reservation,
+)
+
+_MONTHS_ES = {
+    "enero": 1,
+    "febrero": 2,
+    "marzo": 3,
+    "abril": 4,
+    "mayo": 5,
+    "junio": 6,
+    "julio": 7,
+    "agosto": 8,
+    "septiembre": 9,
+    "setiembre": 9,
+    "octubre": 10,
+    "noviembre": 11,
+    "diciembre": 12,
+}
 
 
 def _extract_tool_payload(raw_result) -> dict:
@@ -26,18 +46,46 @@ def _extract_tool_payload(raw_result) -> dict:
 
 
 def _normalize_date(text: str) -> str:
-    """Extrae y normaliza fechas en formato YYYY-MM-DD (soporta DD-MM-YYYY o DD/MM/YYYY)."""
+    """Extrae y normaliza fechas en formato YYYY-MM-DD (numéricas o escritas en español)."""
     iso_match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
     if iso_match:
         return iso_match.group(1)
 
-    latam_match = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b", text)
-    if latam_match:
-        day, month, year = latam_match.groups()
+    latam_4y = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b", text)
+    if latam_4y:
+        day, month, year = latam_4y.groups()
         try:
             return datetime(int(year), int(month), int(day)).strftime("%Y-%m-%d")
         except ValueError:
             return ""
+
+    latam_2y = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](\d{2})\b", text)
+    if latam_2y:
+        day, month, yy = latam_2y.groups()
+        year = 2000 + int(yy)
+        try:
+            return datetime(year, int(month), int(day)).strftime("%Y-%m-%d")
+        except ValueError:
+            return ""
+
+    text_date_match = re.search(
+        r"\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(20\d{2}|\d{2}))?\b",
+        text.lower(),
+    )
+    if text_date_match:
+        day_s, month_name, year_s = text_date_match.groups()
+        month_num = _MONTHS_ES.get(month_name)
+        if month_num:
+            if year_s:
+                year_num = int(year_s) if len(year_s) == 4 else 2000 + int(year_s)
+            else:
+                now = datetime.now()
+                year_num = now.year if datetime(now.year, month_num, int(day_s)) >= now else now.year + 1
+            try:
+                return datetime(year_num, month_num, int(day_s)).strftime("%Y-%m-%d")
+            except ValueError:
+                return ""
+
     return ""
 
 
@@ -60,6 +108,21 @@ def _normalize_space_id(text_lower: str) -> str:
     return re.sub(r"_+", "_", normalized)
 
 
+def _extract_selected_items(text_lower: str, package_name: str) -> list[dict]:
+    items = [{"name": package_name, "quantity": 1}]
+    if "dj" in text_lower or "ilumin" in text_lower:
+        items.append({"name": "DJ e iluminación", "quantity": 1})
+    if "flor" in text_lower or "decor" in text_lower:
+        items.append({"name": "Decoración floral", "quantity": 1})
+    if "foto" in text_lower or "video" in text_lower:
+        items.append({"name": "Fotografía y video", "quantity": 1})
+
+    invitados_match = re.search(r"(\d+)\s*(?:personas|invitados)", text_lower)
+    if invitados_match:
+        items.append({"name": "Banquete por persona", "quantity": int(invitados_match.group(1))})
+    return items
+
+
 def _extract_event_name_for_reservation(message: str) -> str:
     match = re.search(
         r"(?:nombre(?:\s+del\s+evento|\s+de\s+la\s+reservaci[oó]n)?|llamar(?:lo)?|ponerle\s+de\s+nombre)\s*[:\-]?\s*[\"']?([^\"'\n.,]+)",
@@ -69,10 +132,10 @@ def _extract_event_name_for_reservation(message: str) -> str:
     return match.group(1).strip() if match else ""
 
 
-def _extract_name_assignment(message: str) -> str:
+def _extract_name_assignment(message: str, allow_direct_reply: bool = False) -> str:
     patterns = [
         r"(?:el\s+nombre\s+(?:de\s+la\s+reservaci[oó]n|del\s+evento)\s+(?:es|ser[aá])\s+)[\"']?([^\"'\n.!?]+)",
-        r"(?:ponle\s+(?:de\s+nombre|el\s+nombre)\s+)[\"']?([^\"'\n.!?]+)",
+        r"(?:ponle\s+(?:de\s+nombre|el\s+nombre)?\s+)[\"']?([^\"'\n.!?]+)",
         r"(?:cambiar\s+nombre\s+(?:a|por)\s+)[\"']?([^\"'\n.!?]+)",
         r"(?:asignar\s+nombre\s+)[\"']?([^\"'\n.!?]+)",
     ]
@@ -80,9 +143,36 @@ def _extract_name_assignment(message: str) -> str:
         m = re.search(pat, message, flags=re.IGNORECASE)
         if m:
             candidate = m.group(1).strip()
-            candidate = re.sub(r"\s+(?:a\s+mi\s+reservaci[oó]n|al\s+evento)$", "", candidate, flags=re.IGNORECASE)
+            candidate = re.sub(
+                r"\s+(?:a\s+mi\s+reservaci[oó]n|a\s+la\s+reservaci[oó]n|al\s+evento)$",
+                "",
+                candidate,
+                flags=re.IGNORECASE,
+            )
             if candidate:
                 return candidate.strip()
+
+    if allow_direct_reply:
+        cleaned = message.strip().strip("\"'")
+        lowered = cleaned.lower()
+        command_words = (
+            "reservar",
+            "cotiz",
+            "paquete",
+            "servicio",
+            "disponib",
+            "reserva",
+            "evento",
+            "salon",
+            "salón",
+            "mostrar",
+            "muéstrame",
+            "consulta",
+            "ver ",
+        )
+        if cleaned and len(cleaned) <= 80 and not any(w in lowered for w in command_words):
+            return cleaned
+
     return ""
 
 
@@ -99,8 +189,34 @@ async def run_mcp_flow_for_message(
     package_name = _detect_package_name(text_lower)
     space_id = _normalize_space_id(text_lower)
 
-    # 0. Asignar o cambiar nombre a la reservación/evento reciente
-    assigned_name = _extract_name_assignment(message)
+    is_reservation_intent = any(
+        k in text_lower for k in ("reservar", "apartar", "hacer reserva", "crear reservacion", "crear reservación")
+    )
+    is_quotation_intent = any(
+        k in text_lower for k in ("cotiz", "cotízame", "cotizme", "cotizame", "cuanto", "cuánto", "presupuesto")
+    )
+    is_packages_intent = any(
+        k in text_lower for k in ("paquete", "servicio", "catalogo", "catálogo", "menu", "menú")
+    )
+    is_availability_intent = (
+        not is_packages_intent
+        and not is_reservation_intent
+        and not is_quotation_intent
+        and (
+            bool(event_date)
+            or any(k in text_lower for k in ("disponib", "libre", "ocupad", "fecha", "horario"))
+        )
+    )
+    is_event_details_intent = any(
+        k in text_lower for k in ("detalles del evento", "detalle del evento", "info del evento", "buscar evento", "nombre del evento")
+    )
+
+    # 0. Asignar nombre a una reservación pendiente de nombre
+    pending_nameless = has_pending_nameless_reservation(user_id=user_id)
+    assigned_name = _extract_name_assignment(
+        message,
+        allow_direct_reply=pending_nameless and not is_reservation_intent and not is_quotation_intent and not is_packages_intent,
+    )
     if assigned_name:
         res_name = set_reservation_event_name(assigned_name, user_id=user_id)
         direct_results.append(
@@ -112,20 +228,8 @@ async def run_mcp_flow_for_message(
         )
 
     # 1. Cotizaciones
-    if any(k in text_lower for k in ("cotiz", "cotízame", "cotizme", "cotizame", "precio", "costo", "cuanto", "cuánto", "presupuesto")):
-        items = [{"name": package_name, "quantity": 1}]
-
-        if "dj" in text_lower or "ilumin" in text_lower:
-            items.append({"name": "DJ e iluminación", "quantity": 1})
-        if "flor" in text_lower or "decor" in text_lower:
-            items.append({"name": "Decoración floral", "quantity": 1})
-        if "foto" in text_lower or "video" in text_lower:
-            items.append({"name": "Fotografía y video", "quantity": 1})
-
-        invitados_match = re.search(r"(\d+)\s*(?:personas|invitados)", text_lower)
-        if invitados_match:
-            items.append({"name": "Banquete por persona", "quantity": int(invitados_match.group(1))})
-
+    if is_quotation_intent:
+        items = _extract_selected_items(text_lower, package_name)
         tool_calls.append(
             (
                 "create_quotation",
@@ -137,8 +241,45 @@ async def run_mcp_flow_for_message(
             )
         )
 
-    # 2. Disponibilidad
-    if event_date or any(k in text_lower for k in ("disponib", "libre", "ocupad", "fecha", "salon", "salón")):
+    # 2. Crear reservación
+    if is_reservation_intent:
+        if not event_date:
+            direct_results.append(
+                {
+                    "tool": "create_reservation",
+                    "arguments": {"event_date": "", "space_id": space_id},
+                    "result": {
+                        "status": "needs_date",
+                        "space_id": space_id,
+                        "message": (
+                            f"¿Para qué fecha deseas reservar el espacio {space_id.replace('_', ' ')}? "
+                            "Indícala en formato YYYY-MM-DD, DD/MM/YYYY o en texto (por ejemplo: '31 de diciembre de 2026')."
+                        ),
+                    },
+                }
+            )
+        else:
+            event_name = _extract_event_name_for_reservation(message)
+            selected_items = _extract_selected_items(text_lower, package_name)
+            tool_calls.append(
+                (
+                    "create_reservation",
+                    {
+                        "event_date": event_date,
+                        "space_id": space_id,
+                        "details": {
+                            "user_id": user_id,
+                            "client_name": f"Usuario {user_id}",
+                            "package": package_name,
+                            "items": selected_items,
+                            "event_name": event_name,
+                        },
+                    },
+                )
+            )
+
+    # 3. Disponibilidad
+    if is_availability_intent:
         tool_calls.append(
             (
                 "check_availability",
@@ -151,8 +292,12 @@ async def run_mcp_flow_for_message(
             )
         )
 
-    # 3. Consultar reservaciones (si no es staff/admin, solo ve las suyas)
-    if any(k in text_lower for k in ("reservacion", "reservas", "mis reservas", "mis reservaciones")) and not assigned_name:
+    # 4. Consultar reservaciones (si no es staff/admin, solo ve las suyas)
+    if (
+        any(k in text_lower for k in ("reservacion", "reservación", "reservas", "mis reservas", "mis reservaciones"))
+        and not assigned_name
+        and not is_reservation_intent
+    ):
         filtro_usuario = "" if user_role in {"staff", "admin"} else user_id
         tool_calls.append(
             (
@@ -161,33 +306,14 @@ async def run_mcp_flow_for_message(
             )
         )
 
-    # 4. Crear reservación
-    if any(k in text_lower for k in ("reservar", "apartar", "hacer reserva", "crear reservacion", "crear reservación")):
-        event_name = _extract_event_name_for_reservation(message)
-        tool_calls.append(
-            (
-                "create_reservation",
-                {
-                    "event_date": event_date or "2026-12-15",
-                    "space_id": space_id,
-                    "details": {
-                        "user_id": user_id,
-                        "client_name": f"Usuario {user_id}",
-                        "package": package_name,
-                        "event_name": event_name,
-                    },
-                },
-            )
-        )
-
     # 5. Detalles de un evento específico
-    if any(k in text_lower for k in ("detalles del evento", "info del evento", "buscar evento", "nombre del evento")) and not assigned_name:
+    if is_event_details_intent and not assigned_name:
         llamado_match = re.search(r"(?:llamado|denominado)\s+[\"']?([^\"'\n.!?]+)", message, flags=re.IGNORECASE)
         if llamado_match:
             nombre_evento = llamado_match.group(1).strip()
         else:
             nombre_evento = re.sub(
-                r"^(?:dame\s+|mu[eé]strame\s+|ver\s+|consulta\s+los\s+)?(?:detalles del evento|info del evento|buscar evento|nombre del evento)\s*(?:registrado\s+)?",
+                r"^(?:dame\s+|mu[eé]strame\s+|ver\s+|consulta\s+los\s+)?(?:detalles del evento|detalle del evento|info del evento|buscar evento|nombre del evento)\s*(?:registrado\s+)?",
                 "",
                 message.strip(),
                 flags=re.IGNORECASE,
@@ -200,8 +326,8 @@ async def run_mcp_flow_for_message(
                 )
             )
 
-    # 6. Catálogo de paquetes y servicios
-    if not tool_calls and not direct_results or any(k in text_lower for k in ("paquete", "servicio", "catalogo", "catálogo", "menu", "menú")):
+    # 6. Catálogo de salones, paquetes y servicios
+    if (not tool_calls and not direct_results) or (is_packages_intent and not is_quotation_intent and not is_reservation_intent):
         tool_calls.append(("get_packages", {}))
 
     results = list(direct_results)
