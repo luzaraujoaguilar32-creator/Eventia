@@ -3,10 +3,10 @@
 **Grupo / Equipo:** PLYF  
 **Docente:** Alvarez Aspeitia Mauricio Alberto  
 **Integrantes:** Luz Karina Araujo Aguilar (22480994) y Carlos Emanuel Lopez Villanueva (22480943)  
-**Fecha de entrega:** miércoles 9 de diciembre de 2026  
+**Fecha de entrega:** jueves 10 de diciembre de 2026  
 **Repositorio:** https://github.com/luzaraujoaguilar32-creator/Eventia
 
-Este documento presenta la **Entrega Final (70 %)** del proyecto **Eventia**, consolidando la aplicación web desplegada en producción y funcional, la integración central mediante MCP, el chatbot con contexto real autorizado por usuario, rol y plan (`free` / `premium`), la administración de roles, las dos bases de datos (`PostgreSQL` y `MongoDB`), el flujo completo de suscripciones en modo prueba (`sandbox` / Stripe) junto con la configuración requerida para operar con el proveedor real, las medidas de seguridad básica, las pruebas automatizadas con `pytest` y las capturas de funcionamiento. Los documentos de etapas previas se conservan en `PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`, [`docs/Avance 2.md`](Avance%202.md) y [`docs/Avance 3.md`](Avance%203.md).
+En el presente documento se  presenta la **Entrega Final (70 %)** del proyecto **Eventia**, consolidando la aplicación web desplegada en producción y funcional, la integración central mediante MCP, el chatbot con contexto real autorizado por usuario, rol y plan (`free` / `premium`), la administración de roles, las dos bases de datos (`PostgreSQL` y `MongoDB`), el flujo completo de suscripciones en modo prueba (`sandbox` / Stripe) junto con la configuración requerida para operar con el proveedor real, las medidas de seguridad básica, las pruebas automatizadas con `pytest` y las capturas de funcionamiento. Los documentos de etapas previas se conservan en `PROPUESTA EVENTIA PROYECTO INTEGRADOR-AVANCE 1.pdf`, [`docs/Avance 2.md`](Avance%202.md) y [`docs/Avance 3.md`](Avance%203.md).
 
 
 
@@ -41,21 +41,7 @@ Este documento presenta la **Entrega Final (70 %)** del proyecto **Eventia**, co
 ## 3. Arquitectura en producción y dos bases de datos
 
 ### 3.1 Diagrama de arquitectura
-```text
-[Usuario (Navegador / HTTPS)]
-         │
-         ▼
-[Frontend Streamlit — Render] ──(JWT + REST JSON)──► [Backend FastAPI — Render]
-                                                               │
-                        ┌──────────────────────────────────────┼──────────────────────────────────────┐
-                        ▼                                      ▼                                      ▼
-            [MCP Client / MCP Server]              [PostgreSQL (eventia_users)]        [Stripe (Sandbox / Webhook)]
-                        │                          (roles, users, subscriptions)                   │
-                        ▼                                      │                                      │
-          [MongoDB (eventia_management)] ◄──── vinculación por user_id autenticado ◄─────────────────┘
-   (events, reservations, packages, services,
-         quotations, chat_history)
-```
+ESTA PENDIENTE MOR
 
 ### 3.2 Justificación del despliegue en producción (Render)
 Se desplegaron en **Render** tanto el frontend en Streamlit (`https://eventia-frontend-5jhb.onrender.com`) como el backend en FastAPI (`https://eventia-jgy3.onrender.com`) porque brindan despliegue continuo desde GitHub, HTTPS administrado, variables de entorno aisladas del código fuente y acceso directo a Swagger UI (`/docs`). Para operar de forma estable en Render se incorporaron:
@@ -155,12 +141,12 @@ pytest -v
 python scripts/test_mcp_tools.py
 ```
 
-### 7.4 Guion para demostración y revisión
-1. Mostrar el repositorio, los enlaces en producción en Render (`https://eventia-frontend-5jhb.onrender.com`, `https://eventia-jgy3.onrender.com` y `/docs`) y la arquitectura con PostgreSQL y MongoDB.
-2. Iniciar sesión con usuarios de distintos roles (`client`, `staff`, `admin`) y mostrar la gestión de roles (`Admin Roles`) y el aislamiento de datos.
-3. Probar el chatbot en Streamlit con las 6 herramientas MCP (`get_packages`, `check_availability`, `create_quotation`, `create_reservation`, `get_reservations`, `get_event_details`), incluyendo fechas en español, asignación de nombre de evento y diferencias entre planes `free` y `premium`.
-4. Demostrar el flujo de suscripción en modo prueba (`sandbox`) y cancelación, explicando cómo se configura el proveedor real.
-5. Ejecutar `pytest -v` y revisar las limitaciones actuales.
+### 7.4 Para mostrar funcionamiento tenemos:
+1. El  repositorio completo, los enlaces en producción en Render son los siguientes: (`https://eventia-frontend-5jhb.onrender.com`, `https://eventia-jgy3.onrender.com` y `/docs`) y la arquitectura con PostgreSQL y MongoDB.
+2. Inicio de sesión con usuarios de distintos roles (`client`, `staff`, `admin`) donde podemos mostrar la gestión de roles (`Admin Roles`) y el aislamiento de datos.
+3. Podemos probar el chatbot en Streamlit con las 6 herramientas MCP (`get_packages`, `check_availability`, `create_quotation`, `create_reservation`, `get_reservations`, `get_event_details`), incluyendo fechas en español, asignación de nombre de evento y diferencias entre planes `free` y `premium`.
+4. Una demostración del flujo de suscripción en modo prueba (`sandbox`) y cancelación, explicando cómo se configura el proveedor real.
+5. Asi como se puede ejecutar `pytest -v` y revisar las limitaciones actuales.
 
 
 
@@ -181,7 +167,6 @@ python scripts/test_mcp_tools.py
 - **Arranque en frío en plan gratuito de Render:** tras periodos de inactividad, la primera petición al frontend o al backend puede tardar varios segundos en levantar el contenedor, lo que motiva los timeouts ampliados (`60s` y `90s`) en el cliente.
 - **Sincronización en cancelaciones por SQL:** `POST /payments/cancel-subscription` actualiza el estado en MongoDB (`_record_subscription_in_mongo`); para dejarlo unificado en ambos motores cuando se cancela fuera del flujo de confirmación SQL, conviene invocar también `_record_subscription_in_sql(..., status="canceled")`.
 - **Simulación de pagos en entorno de prueba:** los cobros se validan en modo `sandbox` sin cargos reales ni verificación comercial en vivo, requiriendo los ajustes descritos en la Sección 6 para producción.
-
 
 
 ## 9. Capturas de funcionamiento
