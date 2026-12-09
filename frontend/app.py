@@ -329,10 +329,17 @@ with tab_chat:
 
     st.divider()
 
+
+
     if not st.session_state.token:
         st.info("Inicia sesión desde la barra lateral izquierda para chatear con el asistente y usar las herramientas MCP.")
 
-    for msg in st.session_state.messages:
+    is_premium_ui = "premium" in str((st.session_state.user or {}).get("plan", "free")).lower()
+    visible_messages = st.session_state.messages if is_premium_ui else st.session_state.messages[-4:]
+    if st.session_state.token and not is_premium_ui and len(st.session_state.messages) > 4:
+        st.caption("Historial limitado en plan Gratis (últimos mensajes). Activa Premium para historial completo.")
+
+    for msg in visible_messages:
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
             tools = msg.get("tools") or []

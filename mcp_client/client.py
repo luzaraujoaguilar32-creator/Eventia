@@ -31,6 +31,10 @@ _MONTHS_ES = {
 }
 
 
+def _is_premium_plan(user_plan: str) -> bool:
+    return "premium" in (user_plan or "").strip().lower()
+
+
 def _extract_tool_payload(raw_result) -> dict:
     if isinstance(raw_result, dict):
         return raw_result
@@ -180,8 +184,10 @@ async def run_mcp_flow_for_message(
     message: str,
     user_id: str = "guest",
     user_role: str = "client",
+    user_plan: str = "free",
 ) -> list[dict]:
-    """Selecciona y ejecuta herramientas MCP pertinentes según el mensaje del usuario."""
+    """Selecciona y ejecuta herramientas MCP pertinentes según el mensaje y el plan del usuario."""
+    is_premium = _is_premium_plan(user_plan)
     text_lower = message.lower()
     tool_calls: list[tuple[str, dict]] = []
     direct_results: list[dict] = []
@@ -195,6 +201,8 @@ async def run_mcp_flow_for_message(
     is_quotation_intent = any(
         k in text_lower for k in ("cotiz", "cotízame", "cotizme", "cotizame", "cuanto", "cuánto", "presupuesto")
     )
+    is_compare_intent = any(k in text_lower for k in ("comparar", "compara", "diferencia entre paquetes"))
+    is_recommend_intent = any(k in text_lower for k in ("recomiend", "recomendacion", "recomendación", "suger"))
     is_packages_intent = any(
         k in text_lower for k in ("paquete", "servicio", "catalogo", "catálogo", "menu", "menú")
     )
@@ -202,6 +210,8 @@ async def run_mcp_flow_for_message(
         not is_packages_intent
         and not is_reservation_intent
         and not is_quotation_intent
+        and not is_compare_intent
+        and not is_recommend_intent
         and (
             bool(event_date)
             or any(k in text_lower for k in ("disponib", "libre", "ocupad", "fecha", "horario"))
@@ -211,7 +221,59 @@ async def run_mcp_flow_for_message(
         k in text_lower for k in ("detalles del evento", "detalle del evento", "info del evento", "buscar evento", "nombre del evento")
     )
 
-    # 0. Asignar nombre a una reservación pendiente de nombre
+    # Restricciones exclusivas de plan Premium en el chat
+    if is_reservation_intent and not is_premium:
+        direct_results.append(
+            {
+                "tool": "plan_restriction",
+                "arguments": {"feature": "create_reservation_chat", "plan": user_plan},
+                "result": {
+                    "status": "premium_required",
+                    "feature": "Registrar reservaciones desde el chat",
+                    "message": (
+                        "Registrar reservaciones desde el chat es una función exclusiva del plan Premium. "
+                        "Activa tu suscripción en la pestaña 'Suscripción y Pagos (Sandbox)' para reservar desde aquí."
+                    ),
+                },
+            }
+        )
+        return direct_results
+
+    if is_compare_intent and not is_premium:
+        direct_results.append(
+            {
+                "tool": "plan_restriction",
+                "arguments": {"feature": "compare_packages", "plan": user_plan},
+                "result": {
+                    "status": "premium_required",
+                    "feature": "Comparar paquetes",
+                    "message": (
+                        "Comparar paquetes es una función exclusiva del plan Premium. "
+                        "En el plan Gratis puedes consultar los paquetes disponibles y sus precios."
+                    ),
+                },
+            }
+        )
+        return direct_results
+
+    if is_recommend_intent and not is_premium:
+        direct_results.append(
+            {
+                "tool": "plan_restriction",
+                "arguments": {"feature": "personalized_recommendations", "plan": user_plan},
+                "result": {
+                    "status": "premium_required",
+                    "feature": "Recomendaciones personalizadas",
+                    "message": (
+                        "Las recomendaciones personalizadas son exclusivas del plan Premium. "
+                        "En el plan Gratis puedes consultar paquetes y servicios disponibles."
+                    ),
+                },
+            }
+        )
+        return direct_results
+
+    # 0. Asignar nombre a una reservación pendiente de nombre (Premium)
     pending_nameless = has_pending_nameless_reservation(user_id=user_id)
     assigned_name = _extract_name_assignment(
         message,
@@ -227,7 +289,7 @@ async def run_mcp_flow_for_message(
             }
         )
 
-    # 1. Cotizaciones
+    # 1. Cotizaciones (básica en Gratis, detallada y guardada en Premium)
     if is_quotation_intent:
         items = _extract_selected_items(text_lower, package_name)
         tool_calls.append(
@@ -237,11 +299,13 @@ async def run_mcp_flow_for_message(
                     "items": items,
                     "user_id": user_id,
                     "event_date": event_date,
+                    "save_quotation": is_premium,
+                    "detailed": is_premium,
                 },
             )
         )
 
-    # 2. Crear reservación
+    # 2. Crear reservación (Premium)
     if is_reservation_intent:
         if not event_date:
             direct_results.append(
@@ -292,7 +356,7 @@ async def run_mcp_flow_for_message(
             )
         )
 
-    # 4. Consultar reservaciones (si no es staff/admin, solo ve las suyas)
+    # 4. Consultar reservaciones / seguimiento de eventos
     if (
         any(k in text_lower for k in ("reservacion", "reservación", "reservas", "mis reservas", "mis reservaciones"))
         and not assigned_name
@@ -333,11 +397,14 @@ async def run_mcp_flow_for_message(
     results = list(direct_results)
     for tool_name, args in tool_calls:
         raw = await mcp.call_tool(tool_name, args)
+        payload = _extract_tool_payload(raw)
+        if isinstance(payload, dict):
+            payload["_plan_tier"] = "premium" if is_premium else "free"
         results.append(
             {
                 "tool": tool_name,
                 "arguments": args,
-                "result": _extract_tool_payload(raw),
+                "result": payload,
             }
         )
     return results

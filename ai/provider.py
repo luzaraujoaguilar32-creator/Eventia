@@ -10,7 +10,16 @@ class AIProvider:
         self.api_key = (api_key or "").strip()
         self.model = (model or "gemini-2.5-flash").strip()
 
-    def _fallback_response(self, message: str, tool_results: list[dict] | None = None) -> str:
+    def _is_premium(self, user_plan: str) -> bool:
+        return "premium" in (user_plan or "").strip().lower()
+
+    def _fallback_response(
+        self,
+        message: str,
+        tool_results: list[dict] | None = None,
+        user_plan: str = "free",
+    ) -> str:
+        is_premium = self._is_premium(user_plan)
         if not tool_results:
             return (
                 "Hola, soy el asistente de Eventia. Puedo ayudarte a consultar salones, paquetes y servicios, "
@@ -23,7 +32,10 @@ class AIProvider:
             tool = entry.get("tool", "")
             data = entry.get("result", {})
 
-            if tool == "get_packages":
+            if tool == "plan_restriction":
+                partes.append(data.get("message", "Función disponible en el plan Premium."))
+
+            elif tool == "get_packages":
                 salones = data.get("spaces", [])
                 paquetes = data.get("items", [])
                 servicios = data.get("additional_services", [])
@@ -66,23 +78,39 @@ class AIProvider:
             elif tool == "create_quotation":
                 total = data.get("total", 0)
                 desglose = data.get("breakdown", [])
-                lineas = [f"- {b.get('name')} x{b.get('quantity')}: ${b.get('subtotal')}" for b in desglose]
-                if lineas:
-                    partes.append(f"Cotización calculada por un total de ${total}:\n" + "\n".join(lineas))
+                if is_premium:
+                    lineas = [f"- {b.get('name')} x{b.get('quantity')}: ${b.get('subtotal')}" for b in desglose]
+                    if lineas:
+                        partes.append(
+                            "Cotización detallada y guardada por un total de "
+                            f"${total}:\n" + "\n".join(lineas)
+                        )
+                    else:
+                        partes.append(f"Cotización detallada y guardada por un total de ${total}.")
                 else:
-                    partes.append(f"Cotización registrada por un total de ${total}.")
+                    partes.append(
+                        f"Cotización básica estimada: ${total} "
+                        "(con plan Premium obtienes cotización detallada y guardada)."
+                    )
 
             elif tool == "get_reservations":
                 reservas = data.get("items", [])
                 if not reservas:
                     partes.append("No hay reservaciones registradas para mostrar.")
                 else:
-                    lineas_r = [
-                        f"- Nombre: {r.get('event_name', 'Sin nombre')} | Fecha: {r.get('event_date')} | "
-                        f"Espacio: {r.get('space_id')} | Estado: {r.get('status')}"
-                        for r in reservas
-                    ]
-                    partes.append("Reservaciones encontradas:\n" + "\n".join(lineas_r))
+                    if is_premium:
+                        lineas_r = [
+                            f"- Nombre: {r.get('event_name', 'Sin nombre')} | Fecha: {r.get('event_date')} | "
+                            f"Espacio: {r.get('space_id')} | Total: ${r.get('total', 0)} | Estado: {r.get('status')}"
+                            for r in reservas
+                        ]
+                        partes.append("Seguimiento completo de reservaciones:\n" + "\n".join(lineas_r))
+                    else:
+                        lineas_r = [
+                            f"- {r.get('event_name', 'Evento')} ({r.get('event_date')}): {r.get('status')}"
+                            for r in reservas
+                        ]
+                        partes.append("Seguimiento básico de eventos:\n" + "\n".join(lineas_r))
 
             elif tool == "create_reservation":
                 if data.get("status") == "needs_date":
@@ -130,10 +158,18 @@ class AIProvider:
                 if not ev:
                     partes.append("No encontré un evento con ese nombre.")
                 else:
-                    partes.append(
-                        f"Evento: {ev.get('name')} | Fecha: {ev.get('event_date')} | "
-                        f"Espacio: {ev.get('space_name', ev.get('space_id', ''))}"
-                    )
+                    if is_premium:
+                        partes.append(
+                            f"Evento: {ev.get('name')} | Fecha: {ev.get('event_date')} | "
+                            f"Espacio: {ev.get('space_name', ev.get('space_id', ''))} | "
+                            f"Paquete: {ev.get('package', 'N/A')} | Total: ${ev.get('total', 0)} | "
+                            f"Estado: {ev.get('status', 'pending')}"
+                        )
+                    else:
+                        partes.append(
+                            f"Evento: {ev.get('name')} | Fecha: {ev.get('event_date')} | "
+                            f"Espacio: {ev.get('space_name', ev.get('space_id', ''))}"
+                        )
 
         return "\n\n".join(partes) if partes else "Consulta procesada correctamente."
 
@@ -142,20 +178,30 @@ class AIProvider:
         message: str,
         tool_results: list[dict] | None = None,
         user_role: str = "client",
+        user_plan: str = "free",
     ) -> str:
         if not self.api_key:
-            return self._fallback_response(message, tool_results)
+            return self._fallback_response(message, tool_results, user_plan=user_plan)
 
+        is_premium = self._is_premium(user_plan)
         contexto = json.dumps(tool_results or [], ensure_ascii=False, indent=2)
+        plan_reglas = (
+            "El usuario tiene plan PREMIUM: entrega cotizaciones detalladas y guardadas, seguimiento completo de eventos "
+            "y permite comparar paquetes, recomendaciones personalizadas y reservaciones desde el chat."
+            if is_premium
+            else "El usuario tiene plan GRATIS: entrega cotizaciones básicas y seguimiento básico de eventos; "
+            "si algún resultado tiene 'status': 'premium_required', informa claramente que es exclusivo de Premium."
+        )
         prompt = (
             "Eres el asistente virtual de Eventia (gestión de eventos, salones, paquetes, reservaciones y cotizaciones). "
-            f"El usuario autenticado tiene el rol '{user_role}'. "
+            f"El usuario autenticado tiene el rol '{user_role}' y plan '{user_plan}'. {plan_reglas} "
             "Responde en español de forma clara y útil usando únicamente los datos reales de las herramientas. "
             "Cuando el resultado incluya 'get_packages', muestra únicamente los salones (solo sus nombres, sin fechas ni horarios), "
             "los paquetes disponibles y los servicios adicionales; no muestres fechas ni eventos registrados de otros clientes. "
-            "Si el resultado incluye 'check_availability', muestra los salones disponibles con su horario y los eventos ocupados si existen. "
-            "Si el resultado incluye 'create_reservation' con 'status': 'ok' y 'has_custom_name': false, "
-            "confirma la reservación y pídele al usuario que ingrese el nombre que quiere darle a su reservación/evento.\n\n"
+            "Si el resultado incluye 'check_availability', muestra los salones disponibles con su horario en viñetas "
+            "y cada salón ocupado en su propia viñeta en el siguiente renglón como '- <Nombre del salón>: Ocupado'. "
+            "Si el resultado incluye 'create_reservation' con 'status': 'ok' y 'requires_event_name': true, "
+            "muestra primero el resumen y el total y en un párrafo separado pide de forma obligatoria el nombre del evento.\n\n"
             f"Mensaje del usuario: {message}\n"
             f"Resultados de herramientas MCP:\n{contexto}"
         )
@@ -186,4 +232,4 @@ class AIProvider:
         except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
             pass
 
-        return self._fallback_response(message, tool_results)
+        return self._fallback_response(message, tool_results, user_plan=user_plan)
