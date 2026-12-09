@@ -39,6 +39,8 @@ class ChatMessageRequest(BaseModel):
 
 
 def _get_user_plan(current_user: dict, db: Session) -> str:
+    if str(current_user.get("role", "")).strip().lower() in {"staff", "admin"}:
+        return "premium"
     user_id_str = str(current_user.get("id", "")).strip()
     plan_val = str(current_user.get("plan") or "free").strip() or "free"
 

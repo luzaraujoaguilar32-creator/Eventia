@@ -188,6 +188,10 @@ async def run_mcp_flow_for_message(
 ) -> list[dict]:
     """Selecciona y ejecuta herramientas MCP pertinentes según el mensaje y el plan del usuario."""
     is_premium = _is_premium_plan(user_plan)
+    role = (user_role or "client").strip().lower()
+    is_admin = role == "admin"
+    is_staff_or_admin = role in {"staff", "admin"}
+    has_premium_access = is_premium or is_staff_or_admin
     text_lower = message.lower()
     tool_calls: list[tuple[str, dict]] = []
     direct_results: list[dict] = []
@@ -224,7 +228,7 @@ async def run_mcp_flow_for_message(
     )
 
     # Restricciones exclusivas de plan Premium en el chat
-    if is_reservation_intent and not is_premium:
+    if is_reservation_intent and not has_premium_access:
         direct_results.append(
             {
                 "tool": "plan_restriction",
@@ -241,7 +245,7 @@ async def run_mcp_flow_for_message(
         )
         return direct_results
 
-    if is_compare_intent and not is_premium:
+    if is_compare_intent and not has_premium_access:
         direct_results.append(
             {
                 "tool": "plan_restriction",
@@ -258,7 +262,7 @@ async def run_mcp_flow_for_message(
         )
         return direct_results
 
-    if is_recommend_intent and not is_premium:
+    if is_recommend_intent and not has_premium_access:
         direct_results.append(
             {
                 "tool": "plan_restriction",
@@ -393,7 +397,7 @@ async def run_mcp_flow_for_message(
             )
 
     # 6. Comparar paquetes (Premium)
-    if is_compare_intent and is_premium:
+    if is_compare_intent and has_premium_access:
         raw_pkgs = await mcp.call_tool("get_packages", {})
         payload_pkgs = _extract_tool_payload(raw_pkgs)
         if isinstance(payload_pkgs, dict):
@@ -407,7 +411,7 @@ async def run_mcp_flow_for_message(
         )
 
     # 7. Recomendaciones personalizadas (Premium)
-    if is_recommend_intent and is_premium:
+    if is_recommend_intent and has_premium_access:
         raw_pkgs = await mcp.call_tool("get_packages", {})
         payload_pkgs = _extract_tool_payload(raw_pkgs)
         if isinstance(payload_pkgs, dict):
