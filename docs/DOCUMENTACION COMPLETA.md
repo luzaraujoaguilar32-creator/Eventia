@@ -203,15 +203,8 @@ pytest -v
 python scripts/test_mcp_tools.py
 ```
 
-### 9.4 Resumen de cambios recientes (`Avance 3` → `Avance final`)
-Comparación entre carpetas (`8 archivos modificados`, `956 adiciones` y `191 eliminaciones`):
-- [backend/auth/router.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/backend/auth/router.py): `UpdateRoleRequest`, `GET /auth/users` y `POST /auth/users/role` con `require_roles(current_user, {"admin"})` y validación de roles/IDs (UUID o entero).
-- [backend/main.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/backend/main.py): `_get_user_plan` para resolver el plan efectivo (`free` / `premium`) según rol o suscripción en [PostgreSQL](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/database/postgres/db.py)/[MongoDB](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/database/mongodb/db.py).
-- [mcp_client/client.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/mcp_client/client.py) y [mcp_server/server.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/mcp_server/server.py): fechas en español y 2 dígitos, desglose de ítems, reglas de plan Premium (`plan_restriction`), `needs_date`, nombre obligatorio del evento (`requires_event_name` / `has_pending_nameless_reservation` / `allow_direct_reply`), `DEFAULT_SPACES`, `available_spaces`, búsqueda sin acentos en `get_event_details`, `compare_packages`, `recommend_event` y `ai_assistant`.
-- [ai/provider.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/ai/provider.py) y [frontend/app.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/frontend/app.py): respuestas adaptadas a `user_plan`, límite de historial en plan Gratis, borradores de chat, botón de cancelar suscripción (`POST /payments/cancel-subscription`) y pestaña `Admin Roles`.
-- [payments/stripe_service.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/payments/stripe_service.py) y [payments/webhook.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/payments/webhook.py): zona horaria `UTC-6`, `_parse_pg_user_id` (UUID o entero), `POST /payments/cancel-subscription`, exigencia de `stripe-signature` cuando hay `STRIPE_WEBHOOK_SECRET` real y manejo de `customer.subscription.deleted`.
 
-### 9.5 Limitaciones actuales
+### 9.4 Limitaciones actuales
 - **Arranque en frío en Render:** el primer request tras inactividad puede demorar mientras levanta el servicio en la nube.
 - **Simulación en modo prueba:** los pagos operan en entorno `sandbox` sin cargos reales y requieren la configuración productiva de la Sección 7 para cobros reales.
 - **Sincronización SQL al cancelar:** `POST /payments/cancel-subscription` actualiza [MongoDB](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/database/mongodb/db.py); conviene invocar también `_record_subscription_in_sql(..., status="canceled")` en [payments/webhook.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/payments/webhook.py) para mantener ambos motores alineados en cancelaciones directas.
