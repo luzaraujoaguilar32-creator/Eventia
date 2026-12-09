@@ -1,11 +1,11 @@
-# Documentación Técnica y Arquitectura del Proyecto Integrador — Eventia
+# Documentación técnica y arquitectura del proyecto integrador — Eventia
 **Asignatura:** Programación Lógica y Funcional — Unidad 4  
 **Proyecto:** Eventia (Plataforma inteligente de gestión y cotización de eventos con IA y MCP)  
 **Docente:** Alvarez Aspeitia Mauricio Alberto  
 **Integrantes (Equipo PLYF):** Luz Karina Araujo Aguilar (22480994) y Carlos Emanuel Lopez Villanueva (22480943)  
-**Fecha de entrega:** 9 de diciembre de 2026  
+**Fecha de entrega:** 10 de diciembre de 2026  
 
----
+
 
 ## Índice de consulta rápida
 1. [Enlaces del proyecto y vista general](#1-enlaces-del-proyecto-y-vista-general)
