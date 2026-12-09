@@ -70,8 +70,8 @@
 ```
 
 ### 3.2 Justificación de la infraestructura en producción
-- **Backend en FastAPI ([backend/main.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/backend/main.py)) sobre Render (`https://eventia-jgy3.onrender.com`):** proporciona validación estricta de datos con Pydantic, inyección de dependencias para sesiones y autenticación, rutas asíncronas y documentación interactiva automática en `/docs`.
-- **Frontend en Streamlit ([frontend/app.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/frontend/app.py)) sobre Render (`https://eventia-frontend-5jhb.onrender.com`):** permite presentar el chat conversacional, los accesos rápidos a herramientas MCP, el historial filtrado por plan, la gestión de suscripciones y el panel de administración de roles en una interfaz web ágil.
+- **Backend en FastAPI ([backend/main.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/backend/main.py)) sobre Render (https://eventia-jgy3.onrender.com):** proporciona validación estricta de datos con Pydantic, inyección de dependencias para sesiones y autenticación, rutas asíncronas y documentación interactiva automática en `/docs`.
+- **Frontend en Streamlit ([frontend/app.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/frontend/app.py)) sobre Render (https://eventia-frontend-5jhb.onrender.com):** permite presentar el chat conversacional, los accesos rápidos a herramientas MCP, el historial filtrado por plan, la gestión de suscripciones y el panel de administración de roles en una interfaz web ágil.
 - **Elección de Render y ajustes operativos:** brinda despliegue continuo desde GitHub, certificados HTTPS gestionados y separación de secretos mediante variables de entorno. Para absorber arranques en frío en la nube y conexiones TLS estables, se configuró `certifi` en [MongoDB (`database/mongodb/db.py`)](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/database/mongodb/db.py) y tiempos de espera en [frontend/app.py](https://github.com/luzaraujoaguilar32-creator/Eventia/blob/main/frontend/app.py) (`60s` para auth, suscripciones y salud; `90s` para `/chat/message`).
 
 
