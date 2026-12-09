@@ -109,6 +109,23 @@ def _record_subscription_in_mongo(
         status=status,
     )
 
+@router.post("/cancel-subscription")
+def cancel_subscription(current_user: dict = Depends(get_current_user)):
+    """Cancela la suscripción activa del usuario autenticado y pasa a plan free."""
+    user_id_str = str(current_user["id"])
+    _record_subscription_in_mongo(
+        user_id=user_id_str,
+        plan_code="free",
+        session_id=None,
+        event_type="customer.subscription.deleted",
+        status="canceled",
+    )
+    return {
+        "status": "canceled",
+        "user_id": user_id_str,
+        "plan_code": "free",
+        "subscription_status": "canceled",
+    }
 
 @router.post("/sandbox/confirm")
 def confirm_sandbox_payment(

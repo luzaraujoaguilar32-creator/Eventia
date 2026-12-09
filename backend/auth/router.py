@@ -1,4 +1,5 @@
 import re
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_pg_session, mongo_db
 from backend.auth.security import hash_password, verify_password, create_access_token, get_current_user
 from database.postgres.db import User, Role, Subscription
+from backend.services.authorization import require_roles
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
@@ -86,6 +88,67 @@ def login(data: LoginRequest, db: Session = Depends(get_pg_session)):
         },
     }
 
+class UpdateRoleRequest(BaseModel):
+    user_id: str
+    role: str
+
+
+@router.get("/users")
+def list_users_for_admin(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_pg_session),
+):
+    require_roles(current_user, {"admin"})
+    users = db.query(User).all()
+    return [
+        {
+            "id": str(u.id),
+            "name": u.name,
+            "email": u.email,
+            "role": u.role.name if u.role else "client",
+        }
+        for u in users
+    ]
+
+
+@router.post("/users/role")
+def update_user_role(
+    payload: UpdateRoleRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_pg_session),
+    
+):
+    require_roles(current_user, {"admin"})
+    role_obj = db.query(Role).filter(Role.name == payload.role.strip()).first()
+    if not role_obj:
+        raise HTTPException(status_code=400, detail="Rol inválido. Usa: client, staff o admin")
+
+    raw_uid = str(payload.user_id).strip()
+    try:
+        parsed_uid = uuid.UUID(raw_uid)
+    except ValueError:
+        try:
+            parsed_uid = int(raw_uid)
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="ID de usuario inválido")
+
+    target_user = db.query(User).filter(User.id == parsed_uid).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+
+    target_user.role_id = role_obj.id
+    db.commit()
+    db.refresh(target_user)
+    return {
+        "message": "Rol actualizado",
+        "user": {
+            "id": str(target_user.id),
+            "name": target_user.name,
+            "email": target_user.email,
+            "role": role_obj.name,
+        },
+    }
 
 @router.get("/me")
 def get_profile(

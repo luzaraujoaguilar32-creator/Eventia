@@ -3,6 +3,7 @@ import re
 import requests
 import streamlit as st
 
+
 API_BASE_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
 st.set_page_config(
@@ -285,8 +286,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_chat, tab_payments = st.tabs(["💬 Asistente IA & MCP", "💳 Suscripción y Pagos (Sandbox)"])
+is_admin_user = (st.session_state.user or {}).get("role") == "admin"
+tab_names = ["💬 Asistente IA & MCP", "💳 Suscripción y Pagos (Sandbox)"]
+if is_admin_user:
+    tab_names.append("🛡️ Admin Roles")
 
+tabs = st.tabs(tab_names)
+tab_chat, tab_payments = tabs[0], tabs[1]
+tab_admin = tabs[2] if is_admin_user else None
 with tab_chat:
     if st.session_state.get("pending_draft") is not None:
         st.session_state["chat_draft"] = st.session_state["pending_draft"]
@@ -436,3 +443,61 @@ with tab_payments:
             if st.session_state.last_payment_confirmation:
                 st.success("Pago confirmado y suscripción activada.")
                 st.json(st.session_state.last_payment_confirmation)
+            st.divider()
+            st.markdown("#### 3. Cancelar suscripción")
+            current_plan_val = str((st.session_state.user or {}).get("plan", "free")).lower()
+            if "premium" in current_plan_val:
+                if st.button("Cancelar suscripción actual", use_container_width=True):
+                    try:
+                        res = requests.post(
+                            f"{API_BASE_URL}/payments/cancel-subscription",
+                            headers=api_headers(),
+                            timeout=60,
+                        )
+                        if res.status_code == 200:
+                            st.session_state.last_payment_confirmation = None
+                            if st.session_state.user is not None:
+                                st.session_state.user["plan"] = "free"
+                                st.session_state.user["subscription_status"] = "canceled"
+                            fetch_current_user()
+                            st.success("Suscripción cancelada; volviste al plan free.")
+                            st.rerun()
+                        else:
+                            st.error(res.json().get("detail", "No se pudo cancelar."))
+                    except requests.RequestException as exc:
+                        st.error(f"Error de red: {exc}")
+            else:
+                st.caption("Tu cuenta actualmente está en plan `free`.")    
+if tab_admin is not None:
+    with tab_admin:
+        st.subheader("Administración de roles (solo admin)")
+        try:
+            res = requests.get(f"{API_BASE_URL}/auth/users", headers=api_headers(), timeout=60)
+            users_list = res.json() if res.status_code == 200 else []
+        except requests.RequestException:
+            users_list = []
+
+        if users_list:
+            st.dataframe(users_list, use_container_width=True)
+            user_map = {f"{u['name']} ({u['email']}) — actual: {u['role']}": u["id"] for u in users_list}
+            selected_label = st.selectbox("Selecciona usuario", list(user_map.keys()))
+            new_role = st.selectbox("Nuevo rol", ["client", "staff", "admin"])
+            if st.button("Actualizar rol", type="primary"):
+                try:
+                    upd = requests.post(
+                        f"{API_BASE_URL}/auth/users/role",
+                        json={"user_id": user_map[selected_label], "role": new_role},
+                        headers=api_headers(),
+                        timeout=60,
+                    )
+                    if upd.status_code == 200:
+                        st.success("Rol actualizado correctamente.")
+                        st.rerun()
+                    else:
+                        st.error(upd.json().get("detail", "Error al actualizar rol."))
+                except requests.RequestException as exc:
+                    st.error(f"Error de red: {exc}")
+        else:
+            st.info("No se pudieron cargar los usuarios.")    
+
+        

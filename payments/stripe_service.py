@@ -1,6 +1,5 @@
 """Operaciones de Stripe en modo sandbox / pruebas para Eventia."""
-
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import stripe
 from backend.config import settings
@@ -44,5 +43,5 @@ def create_checkout_session(user_id: str, customer_email: str) -> dict:
         "status": "open",
         "customer_email": customer_email,
         "client_reference_id": user_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(timezone(timedelta(hours=-6))).isoformat(),
     }
