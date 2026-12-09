@@ -3,11 +3,13 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from backend.config import settings
-from backend.database import mongo_db
+from backend.database import get_pg_session, mongo_db
 from backend.auth.router import router as auth_router
 from backend.auth.security import get_current_user
+from database.postgres.db import Subscription
 from payments.stripe_service import create_checkout_session
 from payments.webhook import router as payments_router
 from ai.provider import AIProvider
@@ -36,6 +38,29 @@ class ChatMessageRequest(BaseModel):
     message: str
 
 
+def _get_user_plan(current_user: dict, db: Session) -> str:
+    user_id_str = str(current_user.get("id", "")).strip()
+    plan_val = str(current_user.get("plan") or "free").strip() or "free"
+
+    try:
+        uid_int = int(user_id_str)
+        sub = db.query(Subscription).filter(Subscription.user_id == uid_int).first()
+    except (ValueError, TypeError):
+        sub = None
+
+    if sub and sub.plan:
+        plan_val = sub.plan
+    elif user_id_str:
+        mongo_sub = mongo_db["subscriptions"].find_one(
+            {"user_id": user_id_str},
+            {"_id": 0},
+        )
+        if mongo_sub and mongo_sub.get("plan_code"):
+            plan_val = mongo_sub["plan_code"]
+
+    return plan_val
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "application": settings.app_name}
@@ -50,17 +75,21 @@ def root():
 async def chat_message(
     payload: ChatMessageRequest,
     current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_pg_session),
 ):
     user_role = current_user.get("role", "client")
+    user_plan = _get_user_plan(current_user, db)
     tool_results = await run_mcp_flow_for_message(
         message=payload.message,
         user_id=current_user["id"],
         user_role=user_role,
+        user_plan=user_plan,
     )
     reply = await ai_provider.answer(
         message=payload.message,
         tool_results=tool_results,
         user_role=user_role,
+        user_plan=user_plan,
     )
 
     now_iso = datetime.now(timezone.utc).isoformat()

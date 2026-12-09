@@ -391,7 +391,16 @@ async def run_mcp_flow_for_message(
             )
 
     # 6. Catálogo de salones, paquetes y servicios
-    if (not tool_calls and not direct_results) or (is_packages_intent and not is_quotation_intent and not is_reservation_intent):
+    is_greeting = bool(
+        re.fullmatch(
+            r"(?:hola|buenos d[ií]as|buenas tardes|buenas noches|buenas|qu[eé] tal|ey|hey)(?:\s+.*)?",
+            text_lower.strip().rstrip("¡!?. "),
+        )
+    ) and len(text_lower.split()) <= 10
+
+    if (not tool_calls and not direct_results and not is_greeting) or (
+        is_packages_intent and not is_quotation_intent and not is_reservation_intent
+    ):
         tool_calls.append(("get_packages", {}))
 
     results = list(direct_results)

@@ -117,6 +117,8 @@ def create_quotation(
     items: list[dict],
     user_id: str = "guest",
     event_date: str = "",
+    save_quotation: bool = True,
+    detailed: bool = True,
 ) -> dict:
     """
     Calcular una cotización con paquetes o servicios y cantidades, y guardarla en MongoDB.
@@ -124,19 +126,21 @@ def create_quotation(
     """
     breakdown, total = _calculate_items_breakdown(items, "Paquete Ejecutivo")
 
-    quotation_doc = {
-        "user_id": user_id,
-        "event_date": event_date,
-        "items": breakdown,
-        "total": total,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }
-    quotations_col.insert_one(quotation_doc.copy())
+    if save_quotation:
+        quotation_doc = {
+            "user_id": user_id,
+            "event_date": event_date,
+            "items": breakdown,
+            "total": total,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        quotations_col.insert_one(quotation_doc.copy())
 
     return {
         "status": "ok",
         "total": total,
-        "breakdown": breakdown,
+        "breakdown": breakdown if detailed else [],
+        "saved": save_quotation,
     }
 
 
