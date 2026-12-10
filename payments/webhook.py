@@ -158,7 +158,7 @@ async def stripe_webhook(request: Request):
 
     webhook_secret = (settings.stripe_webhook_secret or "").strip()
     has_real_secret = bool(webhook_secret and "tu_" not in webhook_secret.lower())
-
+    #valida que las firmas son correctas
     if has_real_secret:
         if not signature:
             raise HTTPException(status_code=400, detail="Falta firma de Stripe.")

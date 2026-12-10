@@ -95,11 +95,18 @@ async def chat_message(
 ):
     user_role = current_user.get("role", "client")
     user_plan = _get_user_plan(current_user, db)
+    recent_history = list(
+        mongo_db["chat_history"]
+        .find({"user_id": current_user["id"]}, {"_id": 0, "role": 1, "content": 1})
+        .sort("_id", -1)
+        .limit(6)
+    )[::-1]
     tool_results = await run_mcp_flow_for_message(
         message=payload.message,
         user_id=current_user["id"],
         user_role=user_role,
         user_plan=user_plan,
+        history=recent_history,
     )
     reply = await ai_provider.answer(
         message=payload.message,

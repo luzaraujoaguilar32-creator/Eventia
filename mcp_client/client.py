@@ -121,9 +121,12 @@ def _extract_selected_items(text_lower: str, package_name: str) -> list[dict]:
     if "foto" in text_lower or "video" in text_lower:
         items.append({"name": "Fotografía y video", "quantity": 1})
 
-    invitados_match = re.search(r"(\d+)\s*(?:personas|invitados)", text_lower)
-    if invitados_match:
-        items.append({"name": "Banquete por persona", "quantity": int(invitados_match.group(1))})
+    invitados_match = re.findall(r"(\d+)\s*(?:personas|invitados)", text_lower)
+    cambio_personas = re.search(r"(?:personas|invitados)\s+(?:a|por)\s+(\d+)", text_lower)
+    if cambio_personas:
+        items.append({"name": "Banquete por persona", "quantity": int(cambio_personas.group(1))})
+    elif invitados_match:
+        items.append({"name": "Banquete por persona", "quantity": int(invitados_match[-1])})
     return items
 
 
@@ -185,6 +188,7 @@ async def run_mcp_flow_for_message(
     user_id: str = "guest",
     user_role: str = "client",
     user_plan: str = "free",
+    history: list[dict] | None = None,
 ) -> list[dict]:
     """Selecciona y ejecuta herramientas MCP pertinentes según el mensaje y el plan del usuario."""
     is_premium = _is_premium_plan(user_plan)
@@ -192,10 +196,25 @@ async def run_mcp_flow_for_message(
     is_admin = role == "admin"
     is_staff_or_admin = role in {"staff", "admin"}
     has_premium_access = is_premium or is_staff_or_admin
-    text_lower = message.lower()
+
+    effective_message = message
+    if history:
+        prev_user_msgs = [
+            h.get("content", "")
+            for h in history
+            if h.get("role") == "user" and h.get("content")
+        ]
+        is_followup_edit = any(
+            k in message.lower()
+            for k in ("cambia", "cambiar", "modifica", "mejor", "agrega", "quita", "ponle", "ahora con", "ahora para")
+        )
+        if prev_user_msgs and is_followup_edit:
+            effective_message = f"{prev_user_msgs[-1]} {message}"
+
+    text_lower = effective_message.lower()
     tool_calls: list[tuple[str, dict]] = []
     direct_results: list[dict] = []
-    event_date = _normalize_date(message)
+    event_date = _normalize_date(effective_message)
     package_name = _detect_package_name(text_lower)
     space_id = _normalize_space_id(text_lower)
 
